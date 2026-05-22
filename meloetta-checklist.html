@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pokémon HOME — Meloetta Shiny Checklist</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    :root {
+      --bg: #0d0d1a;
+      --surface: #16162a;
+      --surface2: #1e1e36;
+      --border: #2d2d50;
+      --text: #e8e8f0;
+      --text-muted: #8888aa;
+      --accent: #c084fc;
+      --accent2: #818cf8;
+      --gold: #fbbf24;
+      --green: #34d399;
+      --red: #f87171;
+      --orange: #fb923c;
+      --blue: #60a5fa;
+      --purple: #a78bfa;
+      --gray: #6b7280;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+    }
+
+    /* HEADER */
+    .header {
+      background: linear-gradient(135deg, #1a0a2e 0%, #16213e 50%, #0f3460 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 24px 32px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .header-icon {
+      width: 64px;
+      height: 64px;
+      background: radial-gradient(circle, #f0c040, #c8a000);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      box-shadow: 0 0 20px rgba(240,192,64,0.4);
+      flex-shrink: 0;
+    }
+    .header-text h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      background: linear-gradient(90deg, var(--accent), var(--accent2), var(--gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .header-text p {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      margin-top: 4px;
+    }
+    .header-date {
+      margin-left: auto;
+      text-align: right;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+    }
+
+    /* MAIN LAYOUT */
+    .main { padding: 24px 32px; max-width: 1400px; margin: 0 auto; }
+
+    /* STATS GRID */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      transition: border-color 0.2s;
+    }
+    .stat-card:hover { border-color: var(--accent); }
+    .stat-card .value {
+      font-size: 2.2rem;
+      font-weight: 700;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+    .stat-card .label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .stat-card.total .value { color: var(--accent2); }
+    .stat-card.done .value { color: var(--green); }
+    .stat-card.pending .value { color: var(--red); }
+    .stat-card.progress .value { color: var(--gold); }
+
+    /* PROGRESS BAR */
+    .progress-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 24px;
+    }
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .progress-header span { font-weight: 600; font-size: 0.95rem; }
+    .progress-pct { color: var(--gold); font-weight: 700; font-size: 1.1rem; }
+    .progress-bar-bg {
+      background: var(--surface2);
+      border-radius: 999px;
+      height: 14px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent2), var(--accent), var(--gold));
+      transition: width 0.6s ease;
+    }
+    .progress-goal {
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* REGION + TASK BREAKDOWN */
+    .breakdown-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 700px) { .breakdown-grid { grid-template-columns: 1fr; } }
+    .breakdown-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .breakdown-card h3 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+    .breakdown-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .breakdown-name { font-size: 0.9rem; font-weight: 500; }
+    .breakdown-count { font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; }
+    .mini-bar-bg {
+      grid-column: 1 / -1;
+      background: var(--surface2);
+      border-radius: 999px;
+      height: 6px;
+      overflow: hidden;
+      margin-top: -6px;
+      margin-bottom: 4px;
+    }
+    .mini-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    /* BLOCKERS */
+    .blockers-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+    .blockers-card h3 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+    .blockers-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+    }
+    .blocker-item {
+      background: var(--surface2);
+      border-radius: 8px;
+      padding: 14px;
+      text-align: center;
+    }
+    .blocker-item .b-val {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--red);
+    }
+    .blocker-item .b-label { font-size: 0.78rem; color: var(--text-muted); margin-top: 4px; }
+
+    /* HOW TO USE */
+    .howto-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 24px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    .howto-card strong { color: var(--text); }
+
+    /* FILTERS */
+    .filters-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .filter-group { display: flex; align-items: center; gap: 8px; }
+    .filter-label { font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; }
+    select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    select:hover, select:focus { border-color: var(--accent); }
+    input[type="text"] {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      outline: none;
+      transition: border-color 0.2s;
+      width: 200px;
+    }
+    input[type="text"]:focus { border-color: var(--accent); }
+    input[type="text"]::placeholder { color: var(--text-muted); }
+    .filter-count { font-size: 0.78rem; color: var(--text-muted); margin-left: auto; }
+
+    /* TABLE */
+    .table-wrapper { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; }
+    thead tr { background: var(--surface2); }
+    th {
+      padding: 12px 14px;
+      text-align: left;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+      white-space: nowrap;
+      border-bottom: 1px solid var(--border);
+    }
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+    }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--surface2); }
+    td {
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      vertical-align: middle;
+    }
+    .td-num { color: var(--text-muted); font-size: 0.78rem; width: 36px; }
+    .td-sprite { width: 52px; text-align: center; }
+    .td-sprite img {
+      width: 40px;
+      height: 40px;
+      image-rendering: pixelated;
+      object-fit: contain;
+    }
+    .td-pokemon { font-weight: 600; }
+    .td-dex { color: var(--text-muted); font-size: 0.78rem; }
+    .td-obs { color: var(--orange); font-size: 0.78rem; font-style: italic; max-width: 180px; }
+
+    /* BADGES */
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-regiao-paldea { background: rgba(96,165,250,0.15); color: #60a5fa; }
+    .badge-regiao-kitakami { background: rgba(52,211,153,0.15); color: #34d399; }
+    .badge-regiao-blueberry { background: rgba(192,132,252,0.15); color: #c084fc; }
+
+    .badge-status-pendente { background: rgba(248,113,113,0.15); color: #f87171; }
+    .badge-status-capturado { background: rgba(52,211,153,0.15); color: #34d399; }
+    .badge-status-em-andamento { background: rgba(251,191,36,0.15); color: #fbbf24; }
+    .badge-status-transferido-home { background: rgba(96,165,250,0.15); color: #60a5fa; }
+    .badge-status-troca-necessaria { background: rgba(167,139,250,0.15); color: #a78bfa; }
+    .badge-status-nao-aplicavel { background: rgba(107,114,128,0.15); color: #9ca3af; }
+
+    .badge-tarefa-captura { background: rgba(96,165,250,0.15); color: #60a5fa; }
+    .badge-tarefa-evolucao { background: rgba(52,211,153,0.15); color: #34d399; }
+    .badge-tarefa-troca { background: rgba(167,139,250,0.15); color: #a78bfa; }
+    .badge-tarefa-exclusivo { background: rgba(251,191,36,0.15); color: #fbbf24; }
+    .badge-tarefa-upgrade-bp { background: rgba(251,146,60,0.15); color: #fb923c; }
+    .badge-tarefa-ovo { background: rgba(244,114,182,0.15); color: #f472b6; }
+
+    .como-cell { font-size: 0.8rem; color: var(--text-muted); max-width: 220px; line-height: 1.4; }
+    .no-results { text-align: center; padding: 48px; color: var(--text-muted); }
+
+    /* Scroll to top */
+    .scroll-top {
+      position: fixed; bottom: 24px; right: 24px;
+      background: var(--accent); color: white;
+      border: none; border-radius: 50%;
+      width: 40px; height: 40px;
+      font-size: 1.1rem; cursor: pointer;
+      box-shadow: 0 4px 12px rgba(192,132,252,0.4);
+      display: flex; align-items: center; justify-content: center;
+      transition: opacity 0.2s;
+      z-index: 100;
+    }
+    .scroll-top:hover { opacity: 0.85; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useMemo } = React;
+
+const POKEMON_DATA = [
+  {"Num":1,"Pokemon":"Lucario","Dex":448,"Regiao":"Paldea","ComoConseguir":"Evoluir Riolu (Amizade alta de dia) ou North Province","Status":"Capturado","Tarefa":"Evolução","Observacoes":""},
+  {"Num":2,"Pokemon":"Croagunk","Dex":453,"Regiao":"Paldea","ComoConseguir":"South Province (Area Five) / West Province (Area Two)","Status":"Capturado","Tarefa":"Captura","Observacoes":""},
+  {"Num":3,"Pokemon":"Grimer","Dex":88,"Regiao":"Paldea","ComoConseguir":"West Province (Area Two) / East Province (Area Two)","Status":"Capturado","Tarefa":"Captura","Observacoes":""},
+  {"Num":4,"Pokemon":"Muk","Dex":89,"Regiao":"Paldea","ComoConseguir":"Evoluir Grimer (Lv 38) ou West Province","Status":"Capturado","Tarefa":"Evolução","Observacoes":""},
+  {"Num":5,"Pokemon":"Toxel","Dex":848,"Regiao":"Paldea","ComoConseguir":"South Province (Area Four)","Status":"Capturado","Tarefa":"Captura","Observacoes":""},
+  {"Num":6,"Pokemon":"Magneton","Dex":82,"Regiao":"Paldea","ComoConseguir":"Evoluir Magnemite (Lv 30) ou Glaseado Mountain","Status":"Capturado","Tarefa":"Evolução","Observacoes":""},
+  {"Num":7,"Pokemon":"Altaria","Dex":334,"Regiao":"Paldea","ComoConseguir":"Evoluir Swablu (Lv 35) ou West Province","Status":"Capturado","Tarefa":"Evolução","Observacoes":""},
+  {"Num":8,"Pokemon":"Stunky","Dex":434,"Regiao":"Paldea","ComoConseguir":"Exclusivo de Scarlet (Troca ou Union Circle)","Status":"Capturado","Tarefa":"Exclusivo","Observacoes":""},
+  {"Num":9,"Pokemon":"Skuntank","Dex":435,"Regiao":"Paldea","ComoConseguir":"Exclusivo de Scarlet (Evoluir Stunky)","Status":"Capturado","Tarefa":"Exclusivo","Observacoes":""},
+  {"Num":10,"Pokemon":"Zoroark","Dex":571,"Regiao":"Paldea","ComoConseguir":"Evoluir Zorua (Lv 30) ou West Province / Tagtree Thicket","Status":"Capturado","Tarefa":"Evolução","Observacoes":""},
+  {"Num":11,"Pokemon":"Gothita","Dex":574,"Regiao":"Paldea","ComoConseguir":"East Province (Area Three)","Status":"Capturado","Tarefa":"Captura","Observacoes":""},
+  {"Num":12,"Pokemon":"Gothorita","Dex":575,"Regiao":"Paldea","ComoConseguir":"Evoluir Gothita (Lv 32) ou South Province (Area Six)","Status":"Capturado","Tarefa":"Evolução","Observacoes":""},
+  {"Num":13,"Pokemon":"Sinistea","Dex":854,"Regiao":"Paldea","ComoConseguir":"South Province (Area Six) / East Province (Area Three)","Status":"Capturado","Tarefa":"Captura","Observacoes":""},
+  {"Num":14,"Pokemon":"Cacnea","Dex":331,"Regiao":"Paldea","ComoConseguir":"Asado Desert","Status":"Capturado","Tarefa":"Captura","Observacoes":""},
+  {"Num":15,"Pokemon":"Cacturne","Dex":332,"Regiao":"Paldea","ComoConseguir":"Evoluir Cacnea (Lv 32) ou Asado Desert","Status":"Capturado","Tarefa":"Evolução","Observacoes":""},
+  {"Num":16,"Pokemon":"Pineco","Dex":204,"Regiao":"Paldea","ComoConseguir":"East Province (Area One e Two)","Status":"Capturado","Tarefa":"Captura","Observacoes":""},
+  {"Num":17,"Pokemon":"Krokorok","Dex":552,"Regiao":"Paldea","ComoConseguir":"Evoluir Sandile (Lv 29) ou Asado Desert","Status":"Capturado","Tarefa":"Evolução","Observacoes":""},
+  {"Num":18,"Pokemon":"Hippopotas","Dex":449,"Regiao":"Paldea","ComoConseguir":"Asado Desert","Status":"Capturado","Tarefa":"Captura","Observacoes":""},
+  {"Num":19,"Pokemon":"Hippowdon","Dex":450,"Regiao":"Paldea","ComoConseguir":"Evoluir Hippopotas (Lv 34) ou Asado Desert","Status":"Capturado","Tarefa":"Evolução","Observacoes":""},
+  {"Num":20,"Pokemon":"Hatenna","Dex":856,"Regiao":"Paldea","ComoConseguir":"South Province (Area Four)","Status":"Capturado","Tarefa":"Captura","Observacoes":""},
+  {"Num":21,"Pokemon":"Hattrem","Dex":857,"Regiao":"Paldea","ComoConseguir":"Evoluir Hatenna (Lv 32) ou Tagtree Thicket","Status":"Capturado","Tarefa":"Evolução","Observacoes":""},
+  {"Num":22,"Pokemon":"Noivern","Dex":715,"Regiao":"Paldea","ComoConseguir":"Evoluir Noibat (Lv 48) ou North Province","Status":"Capturado","Tarefa":"Evolução","Observacoes":""},
+  {"Num":23,"Pokemon":"Drakloak","Dex":886,"Regiao":"Paldea","ComoConseguir":"Evoluir Dreepy (Lv 50) ou North Province / Casseroya Lake","Status":"Capturado","Tarefa":"Evolução","Observacoes":""},
+  {"Num":24,"Pokemon":"Oranguru","Dex":765,"Regiao":"Paldea","ComoConseguir":"Exclusivo de Scarlet (Troca ou Union Circle)","Status":"Capturado","Tarefa":"Exclusivo","Observacoes":""},
+  {"Num":25,"Pokemon":"Komala","Dex":775,"Regiao":"Paldea","ComoConseguir":"East Province (Area One e Two)","Status":"Capturado","Tarefa":"Captura","Observacoes":""},
+  {"Num":26,"Pokemon":"Tyranitar","Dex":248,"Regiao":"Paldea","ComoConseguir":"Exclusivo de Scarlet (Troca ou Union Circle)","Status":"Pendente","Tarefa":"Exclusivo","Observacoes":""},
+  {"Num":27,"Pokemon":"Stonjourner","Dex":874,"Regiao":"Paldea","ComoConseguir":"Exclusivo de Scarlet (Troca ou Union Circle)","Status":"Capturado","Tarefa":"Exclusivo","Observacoes":""},
+  {"Num":28,"Pokemon":"Palossand","Dex":770,"Regiao":"Paldea","ComoConseguir":"Evoluir Sandygast (Lv 42) ou Asado Desert e Praias","Status":"Capturado","Tarefa":"Evolução","Observacoes":""},
+  {"Num":29,"Pokemon":"Slowking","Dex":199,"Regiao":"Paldea","ComoConseguir":"Trocar Slowpoke segurando King's Rock","Status":"Pendente","Tarefa":"Troca","Observacoes":""},
+  {"Num":30,"Pokemon":"Shellos","Dex":422,"Regiao":"Paldea","ComoConseguir":"South Province (Area Five) / West Province (Area Two)","Status":"Pendente","Tarefa":"Captura","Observacoes":""},
+  {"Num":31,"Pokemon":"Qwilfish","Dex":211,"Regiao":"Paldea","ComoConseguir":"North Paldean Sea / West Paldean Sea","Status":"Pendente","Tarefa":"Captura","Observacoes":""},
+  {"Num":32,"Pokemon":"Skrelp","Dex":690,"Regiao":"Paldea","ComoConseguir":"Exclusivo de Scarlet (Troca ou Union Circle)","Status":"Capturado","Tarefa":"Exclusivo","Observacoes":""},
+  {"Num":33,"Pokemon":"Dragalge","Dex":691,"Regiao":"Paldea","ComoConseguir":"Exclusivo de Scarlet (Evoluir Skrelp)","Status":"Capturado","Tarefa":"Exclusivo","Observacoes":""},
+  {"Num":34,"Pokemon":"Toxapex","Dex":748,"Regiao":"Paldea","ComoConseguir":"Evoluir Mareanie (Lv 38) ou East Paldean Sea","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":35,"Pokemon":"Cryogonal","Dex":615,"Regiao":"Paldea","ComoConseguir":"Glaseado Mountain","Status":"Capturado","Tarefa":"Captura","Observacoes":""},
+  {"Num":36,"Pokemon":"Bergmite","Dex":712,"Regiao":"Paldea","ComoConseguir":"Glaseado Mountain","Status":"Capturado","Tarefa":"Captura","Observacoes":""},
+  {"Num":37,"Pokemon":"Deino","Dex":633,"Regiao":"Paldea","ComoConseguir":"Exclusivo de Scarlet (Troca ou Union Circle)","Status":"Capturado","Tarefa":"Exclusivo","Observacoes":""},
+  {"Num":38,"Pokemon":"Zweilous","Dex":634,"Regiao":"Paldea","ComoConseguir":"Exclusivo de Scarlet (Evoluir Deino)","Status":"Capturado","Tarefa":"Exclusivo","Observacoes":""},
+  {"Num":39,"Pokemon":"Hydreigon","Dex":635,"Regiao":"Paldea","ComoConseguir":"Exclusivo de Scarlet (Evoluir Zweilous)","Status":"Capturado","Tarefa":"Exclusivo","Observacoes":""},
+  {"Num":40,"Pokemon":"Yanmega","Dex":469,"Regiao":"Kitakami (DLC 1)","ComoConseguir":"Evoluir Yanma (Subir de nível sabendo Ancient Power)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":41,"Pokemon":"Mightyena","Dex":262,"Regiao":"Kitakami (DLC 1)","ComoConseguir":"Evoluir Poochyena (Lv 18) ou Kitakami Road","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":42,"Pokemon":"Illumise","Dex":314,"Regiao":"Kitakami (DLC 1)","ComoConseguir":"Mossfell Confluence / Wistful Fields","Status":"Pendente","Tarefa":"Captura","Observacoes":""},
+  {"Num":43,"Pokemon":"Crawdaunt","Dex":342,"Regiao":"Kitakami (DLC 1)","ComoConseguir":"Evoluir Corphish (Lv 30) ou Fellhorn Gorge","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":44,"Pokemon":"Victreebel","Dex":71,"Regiao":"Kitakami (DLC 1)","ComoConseguir":"Evoluir Weepinbell com Leaf Stone","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":45,"Pokemon":"Piloswine","Dex":221,"Regiao":"Kitakami (DLC 1)","ComoConseguir":"Evoluir Swinub (Lv 33) ou Crystal Pool","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":46,"Pokemon":"Trevenant","Dex":709,"Regiao":"Kitakami (DLC 1)","ComoConseguir":"Trocar Phantump","Status":"Pendente","Tarefa":"Troca","Observacoes":""},
+  {"Num":47,"Pokemon":"Geodude","Dex":74,"Regiao":"Kitakami (DLC 1)","ComoConseguir":"Paradise Barrens","Status":"Pendente","Tarefa":"Captura","Observacoes":""},
+  {"Num":48,"Pokemon":"Golem","Dex":76,"Regiao":"Kitakami (DLC 1)","ComoConseguir":"Trocar Graveler","Status":"Pendente","Tarefa":"Troca","Observacoes":""},
+  {"Num":49,"Pokemon":"Conkeldurr","Dex":534,"Regiao":"Kitakami (DLC 1)","ComoConseguir":"Trocar Gurdurr","Status":"Pendente","Tarefa":"Troca","Observacoes":""},
+  {"Num":50,"Pokemon":"Probopass","Dex":476,"Regiao":"Kitakami (DLC 1)","ComoConseguir":"Evoluir Nosepass com Thunder Stone","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":51,"Pokemon":"Sandshrew","Dex":27,"Regiao":"Kitakami (DLC 1)","ComoConseguir":"Paradise Barrens","Status":"Pendente","Tarefa":"Captura","Observacoes":""},
+  {"Num":52,"Pokemon":"Gligar","Dex":207,"Regiao":"Kitakami (DLC 1)","ComoConseguir":"Exclusivo de Scarlet (Troca)","Status":"Pendente","Tarefa":"Exclusivo","Observacoes":""},
+  {"Num":53,"Pokemon":"Gliscor","Dex":472,"Regiao":"Kitakami (DLC 1)","ComoConseguir":"Exclusivo de Scarlet (Evoluir Gligar com Razor Fang de noite)","Status":"Pendente","Tarefa":"Exclusivo","Observacoes":""},
+  {"Num":54,"Pokemon":"Weezing","Dex":110,"Regiao":"Kitakami (DLC 1)","ComoConseguir":"Evoluir Koffing (Lv 35)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":55,"Pokemon":"Duskull","Dex":355,"Regiao":"Kitakami (DLC 1)","ComoConseguir":"Timeless Woods (Noite)","Status":"Pendente","Tarefa":"Captura","Observacoes":""},
+  {"Num":56,"Pokemon":"Dusclops","Dex":356,"Regiao":"Kitakami (DLC 1)","ComoConseguir":"Evoluir Duskull (Lv 37)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":57,"Pokemon":"Litwick","Dex":607,"Regiao":"Kitakami (DLC 1)","ComoConseguir":"Crystal Pool / Timeless Woods (Noite)","Status":"Pendente","Tarefa":"Captura","Observacoes":""},
+  {"Num":58,"Pokemon":"Cleffa","Dex":173,"Regiao":"Kitakami (DLC 1)","ComoConseguir":"Chocar de Ovo ou capturar em Kitakami","Status":"Pendente","Tarefa":"Ovo","Observacoes":""},
+  {"Num":59,"Pokemon":"Clefable","Dex":36,"Regiao":"Kitakami (DLC 1)","ComoConseguir":"Evoluir Clefairy com Moon Stone","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":60,"Pokemon":"Feebas","Dex":349,"Regiao":"Kitakami (DLC 1)","ComoConseguir":"Crystal Pool (Caverna)","Status":"Pendente","Tarefa":"Captura","Observacoes":""},
+  {"Num":61,"Pokemon":"Milotic","Dex":350,"Regiao":"Kitakami (DLC 1)","ComoConseguir":"Trocar Feebas segurando Prism Scale","Status":"Pendente","Tarefa":"Troca","Observacoes":""},
+  {"Num":62,"Pokemon":"Eelektrik","Dex":603,"Regiao":"Kitakami (DLC 1)","ComoConseguir":"Evoluir Tynamo (Lv 39)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":63,"Pokemon":"Cramorant","Dex":845,"Regiao":"Kitakami (DLC 1)","ComoConseguir":"Exclusivo de Scarlet (Troca)","Status":"Pendente","Tarefa":"Exclusivo","Observacoes":""},
+  {"Num":64,"Pokemon":"Rhyperior","Dex":464,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Trocar Rhydon segurando Protector","Status":"Pendente","Tarefa":"Troca","Observacoes":""},
+  {"Num":65,"Pokemon":"Magmortar","Dex":467,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Trocar Magmar segurando Magmarizer","Status":"Pendente","Tarefa":"Troca","Observacoes":""},
+  {"Num":66,"Pokemon":"Kingdra","Dex":230,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Trocar Seadra segurando Dragon Scale","Status":"Pendente","Tarefa":"Troca","Observacoes":""},
+  {"Num":67,"Pokemon":"Alolan Diglett","Dex":10082,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Coastal Biome","Status":"Pendente","Tarefa":"Captura","Observacoes":"Forma regional"},
+  {"Num":68,"Pokemon":"Alolan Dugtrio","Dex":10083,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Alolan Diglett (Lv 26) ou Coastal Biome","Status":"Pendente","Tarefa":"Evolução","Observacoes":"Forma regional"},
+  {"Num":69,"Pokemon":"Hitmonchan","Dex":107,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Tyrogue (Defense maior que Attack)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":70,"Pokemon":"Alolan Graveler","Dex":10088,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Alolan Geodude (Lv 25) ou Canyon Biome","Status":"Pendente","Tarefa":"Evolução","Observacoes":"Forma regional"},
+  {"Num":71,"Pokemon":"Alolan Golem","Dex":10089,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Trocar Alolan Graveler","Status":"Pendente","Tarefa":"Troca","Observacoes":"Forma regional"},
+  {"Num":72,"Pokemon":"Cranidos","Dex":408,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Exclusivo de Scarlet (Troca)","Status":"Pendente","Tarefa":"Exclusivo","Observacoes":""},
+  {"Num":73,"Pokemon":"Rampardos","Dex":409,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Exclusivo de Scarlet (Evoluir Cranidos)","Status":"Pendente","Tarefa":"Exclusivo","Observacoes":""},
+  {"Num":74,"Pokemon":"Shieldon","Dex":410,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Canyon Biome","Status":"Pendente","Tarefa":"Captura","Observacoes":""},
+  {"Num":75,"Pokemon":"Metagross","Dex":376,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Metang (Lv 45)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":76,"Pokemon":"Alolan Sandslash","Dex":10105,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Alolan Sandshrew com Ice Stone","Status":"Pendente","Tarefa":"Evolução","Observacoes":"Forma regional"},
+  {"Num":77,"Pokemon":"Alolan Ninetales","Dex":10103,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Alolan Vulpix com Ice Stone (Scarlet exclusivo)","Status":"Pendente","Tarefa":"Exclusivo","Observacoes":"Forma regional"},
+  {"Num":78,"Pokemon":"Bulbasaur","Dex":1,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Coastal Biome (Requer Upgrade de BP)","Status":"Pendente","Tarefa":"Upgrade BP","Observacoes":""},
+  {"Num":79,"Pokemon":"Ivysaur","Dex":2,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Bulbasaur (Lv 16)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":80,"Pokemon":"Venusaur","Dex":3,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Ivysaur (Lv 32)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":81,"Pokemon":"Squirtle","Dex":7,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Canyon Biome (Requer Upgrade de BP)","Status":"Pendente","Tarefa":"Upgrade BP","Observacoes":""},
+  {"Num":82,"Pokemon":"Wartortle","Dex":8,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Squirtle (Lv 16)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":83,"Pokemon":"Blastoise","Dex":9,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Wartortle (Lv 36)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":84,"Pokemon":"Chikorita","Dex":152,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Coastal Biome (Requer Upgrade de BP)","Status":"Pendente","Tarefa":"Upgrade BP","Observacoes":""},
+  {"Num":85,"Pokemon":"Bayleef","Dex":153,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Chikorita (Lv 16)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":86,"Pokemon":"Meganium","Dex":154,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Bayleef (Lv 32)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":87,"Pokemon":"Cyndaquil","Dex":155,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Savanna Biome (Requer Upgrade de BP)","Status":"Pendente","Tarefa":"Upgrade BP","Observacoes":""},
+  {"Num":88,"Pokemon":"Quilava","Dex":156,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Cyndaquil (Lv 14)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":89,"Pokemon":"Typhlosion","Dex":157,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Quilava (Lv 36)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":90,"Pokemon":"Totodile","Dex":158,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Savanna Biome (Requer Upgrade de BP)","Status":"Pendente","Tarefa":"Upgrade BP","Observacoes":""},
+  {"Num":91,"Pokemon":"Croconaw","Dex":159,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Totodile (Lv 18)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":92,"Pokemon":"Feraligatr","Dex":160,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Croconaw (Lv 30)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":93,"Pokemon":"Treecko","Dex":252,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Canyon Biome (Requer Upgrade de BP)","Status":"Pendente","Tarefa":"Upgrade BP","Observacoes":""},
+  {"Num":94,"Pokemon":"Grovyle","Dex":253,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Treecko (Lv 16)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":95,"Pokemon":"Sceptile","Dex":254,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Grovyle (Lv 36)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":96,"Pokemon":"Turtwig","Dex":387,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Canyon Biome (Requer Upgrade de BP)","Status":"Pendente","Tarefa":"Upgrade BP","Observacoes":""},
+  {"Num":97,"Pokemon":"Grotle","Dex":388,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Turtwig (Lv 18)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":98,"Pokemon":"Torterra","Dex":389,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Grotle (Lv 32)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":99,"Pokemon":"Chimchar","Dex":390,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Polar Biome (Requer Upgrade de BP)","Status":"Pendente","Tarefa":"Upgrade BP","Observacoes":""},
+  {"Num":100,"Pokemon":"Monferno","Dex":391,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Chimchar (Lv 14)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":101,"Pokemon":"Infernape","Dex":392,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Monferno (Lv 36)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":102,"Pokemon":"Piplup","Dex":393,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Polar Biome (Requer Upgrade de BP)","Status":"Pendente","Tarefa":"Upgrade BP","Observacoes":""},
+  {"Num":103,"Pokemon":"Prinplup","Dex":394,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Piplup (Lv 16)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":104,"Pokemon":"Empoleon","Dex":395,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Prinplup (Lv 36)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":105,"Pokemon":"Snivy","Dex":495,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Savanna Biome (Requer Upgrade de BP)","Status":"Pendente","Tarefa":"Upgrade BP","Observacoes":""},
+  {"Num":106,"Pokemon":"Servine","Dex":496,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Snivy (Lv 17)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":107,"Pokemon":"Serperior","Dex":497,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Servine (Lv 36)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":108,"Pokemon":"Tepig","Dex":498,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Canyon Biome (Requer Upgrade de BP)","Status":"Pendente","Tarefa":"Upgrade BP","Observacoes":""},
+  {"Num":109,"Pokemon":"Pignite","Dex":499,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Tepig (Lv 17)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":110,"Pokemon":"Emboar","Dex":500,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Pignite (Lv 36)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":111,"Pokemon":"Chespin","Dex":650,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Canyon Biome (Requer Upgrade de BP)","Status":"Pendente","Tarefa":"Upgrade BP","Observacoes":""},
+  {"Num":112,"Pokemon":"Quilladin","Dex":651,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Chespin (Lv 16)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":113,"Pokemon":"Chesnaught","Dex":652,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Quilladin (Lv 36)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":114,"Pokemon":"Fennekin","Dex":653,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Savanna Biome (Requer Upgrade de BP)","Status":"Pendente","Tarefa":"Upgrade BP","Observacoes":""},
+  {"Num":115,"Pokemon":"Braixen","Dex":654,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Fennekin (Lv 16)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":116,"Pokemon":"Delphox","Dex":655,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Braixen (Lv 36)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":117,"Pokemon":"Froakie","Dex":656,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Coastal Biome (Requer Upgrade de BP)","Status":"Pendente","Tarefa":"Upgrade BP","Observacoes":""},
+  {"Num":118,"Pokemon":"Frogadier","Dex":657,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Froakie (Lv 16)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":119,"Pokemon":"Greninja","Dex":658,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Frogadier (Lv 36)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":120,"Pokemon":"Litten","Dex":725,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Canyon Biome (Requer Upgrade de BP)","Status":"Pendente","Tarefa":"Upgrade BP","Observacoes":""},
+  {"Num":121,"Pokemon":"Torracat","Dex":726,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Litten (Lv 17)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":122,"Pokemon":"Incineroar","Dex":727,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Torracat (Lv 34)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":123,"Pokemon":"Popplio","Dex":728,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Coastal Biome (Requer Upgrade de BP)","Status":"Pendente","Tarefa":"Upgrade BP","Observacoes":""},
+  {"Num":124,"Pokemon":"Brionne","Dex":729,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Popplio (Lv 17)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":125,"Pokemon":"Primarina","Dex":730,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Brionne (Lv 34)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":126,"Pokemon":"Grookey","Dex":810,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Coastal Biome (Requer Upgrade de BP)","Status":"Pendente","Tarefa":"Upgrade BP","Observacoes":""},
+  {"Num":127,"Pokemon":"Thwackey","Dex":811,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Grookey (Lv 16)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":128,"Pokemon":"Rillaboom","Dex":812,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Thwackey (Lv 35)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":129,"Pokemon":"Scorbunny","Dex":813,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Polar Biome (Requer Upgrade de BP)","Status":"Pendente","Tarefa":"Upgrade BP","Observacoes":""},
+  {"Num":130,"Pokemon":"Raboot","Dex":814,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Scorbunny (Lv 16)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":131,"Pokemon":"Cinderace","Dex":815,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Raboot (Lv 35)","Status":"Pendente","Tarefa":"Evolução","Observacoes":""},
+  {"Num":132,"Pokemon":"Drizzile","Dex":817,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Evoluir Sobble (Lv 16) — Sobble no Savanna Biome (Requer Upgrade de BP)","Status":"Pendente","Tarefa":"Upgrade BP","Observacoes":""},
+  {"Num":133,"Pokemon":"Torchic","Dex":255,"Regiao":"Blueberry (DLC 2)","ComoConseguir":"Polar Biome (Requer Upgrade de BP)","Status":"Pendente","Tarefa":"Upgrade BP","Observacoes":""}
+];
+
+function spriteUrl(dex) {
+  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${dex}.png`;
+}
+
+function regiaoKey(r) {
+  if (r === 'Paldea') return 'paldea';
+  if (r.includes('Kitakami')) return 'kitakami';
+  return 'blueberry';
+}
+
+function tarefaKey(t) {
+  return t.toLowerCase().replace(/\s+/g, '-').replace('ã', 'a').replace('ú', 'u');
+}
+
+function statusKey(s) {
+  return s.toLowerCase().replace(/\s+/g, '-').replace(/[ãáàâ]/g,'a').replace(/[éê]/g,'e').replace(/[í]/g,'i').replace(/[óõô]/g,'o');
+}
+
+function BadgeRegiao({ r }) {
+  return <span className={`badge badge-regiao-${regiaoKey(r)}`}>{r}</span>;
+}
+function BadgeStatus({ s }) {
+  const label = s;
+  const cls = `badge badge-status-${statusKey(s)}`;
+  return <span className={cls}>{label}</span>;
+}
+function BadgeTarefa({ t }) {
+  return <span className={`badge badge-tarefa-${tarefaKey(t)}`}>{t}</span>;
+}
+
+function PokemonSprite({ dex, name }) {
+  const [err, setErr] = React.useState(false);
+  if (err) return <span title={name} style={{fontSize:'1.4rem'}}>?</span>;
+  return (
+    <img
+      src={spriteUrl(dex)}
+      alt={name}
+      onError={() => setErr(true)}
+      loading="lazy"
+    />
+  );
+}
+
+function MiniBar({ pct, color }) {
+  return (
+    <div className="mini-bar-bg" style={{gridColumn:'1/-1',marginTop:4,marginBottom:6}}>
+      <div className="mini-bar-fill" style={{width:`${pct*100}%`, background: color}} />
+    </div>
+  );
+}
+
+function App() {
+  const [search, setSearch] = useState('');
+  const [filterRegiao, setFilterRegiao] = useState('Todos');
+  const [filterStatus, setFilterStatus] = useState('Todos');
+  const [filterTarefa, setFilterTarefa] = useState('Todos');
+
+  const total = POKEMON_DATA.length;
+  const done = POKEMON_DATA.filter(p => p.Status === 'Capturado' || p.Status === 'Transferido HOME').length;
+  const pending = total - done;
+  const pct = done / total;
+
+  const regioes = [
+    { name: 'Paldea', total: POKEMON_DATA.filter(p=>p.Regiao==='Paldea').length, done: POKEMON_DATA.filter(p=>p.Regiao==='Paldea'&&(p.Status==='Capturado'||p.Status==='Transferido HOME')).length, color:'#60a5fa' },
+    { name: 'Kitakami (DLC 1)', total: POKEMON_DATA.filter(p=>p.Regiao.includes('Kitakami')).length, done: POKEMON_DATA.filter(p=>p.Regiao.includes('Kitakami')&&(p.Status==='Capturado'||p.Status==='Transferido HOME')).length, color:'#34d399' },
+    { name: 'Blueberry (DLC 2)', total: POKEMON_DATA.filter(p=>p.Regiao.includes('Blueberry')).length, done: POKEMON_DATA.filter(p=>p.Regiao.includes('Blueberry')&&(p.Status==='Capturado'||p.Status==='Transferido HOME')).length, color:'#c084fc' },
+  ];
+
+  const tarefas = ['Captura','Evolução','Troca','Exclusivo','Upgrade BP','Ovo'].map(t => ({
+    name: t,
+    total: POKEMON_DATA.filter(p=>p.Tarefa===t).length,
+    done: POKEMON_DATA.filter(p=>p.Tarefa===t&&(p.Status==='Capturado'||p.Status==='Transferido HOME')).length,
+    color: {
+      'Captura':'#60a5fa','Evolução':'#34d399','Troca':'#a78bfa',
+      'Exclusivo':'#fbbf24','Upgrade BP':'#fb923c','Ovo':'#f472b6'
+    }[t]
+  }));
+
+  const filtered = useMemo(() => {
+    return POKEMON_DATA.filter(p => {
+      if (filterRegiao !== 'Todos' && p.Regiao !== filterRegiao) return false;
+      if (filterStatus !== 'Todos' && p.Status !== filterStatus) return false;
+      if (filterTarefa !== 'Todos' && p.Tarefa !== filterTarefa) return false;
+      if (search) {
+        const q = search.toLowerCase();
+        return p.Pokemon.toLowerCase().includes(q) || p.ComoConseguir.toLowerCase().includes(q);
+      }
+      return true;
+    });
+  }, [search, filterRegiao, filterStatus, filterTarefa]);
+
+  const regioesList = ['Todos', 'Paldea', 'Kitakami (DLC 1)', 'Blueberry (DLC 2)'];
+  const statusList = ['Todos', 'Pendente', 'Em andamento', 'Capturado', 'Transferido HOME', 'Troca necessária', 'Não aplicável'];
+  const tarefaList = ['Todos', 'Captura', 'Evolução', 'Troca', 'Exclusivo', 'Upgrade BP', 'Ovo'];
+
+  return (
+    <>
+      <div className="header">
+        <div className="header-icon">✨</div>
+        <div className="header-text">
+          <h1>Pokémon HOME — Meloetta Shiny Checklist</h1>
+          <p>Painel de progresso para controlar os Pokémon pendentes antes de resgatar a Meloetta Shiny</p>
+        </div>
+        <div className="header-date">
+          <div>Última atualização</div>
+          <div style={{fontWeight:600,color:'var(--text)'}}>19/05/2026</div>
+        </div>
+      </div>
+
+      <div className="main">
+        {/* STATS */}
+        <div className="stats-grid">
+          <div className="stat-card total">
+            <div className="value">{total}</div>
+            <div className="label">Total na lista</div>
+          </div>
+          <div className="stat-card done">
+            <div className="value">{done}</div>
+            <div className="label">Concluídos</div>
+          </div>
+          <div className="stat-card pending">
+            <div className="value">{pending}</div>
+            <div className="label">Pendentes</div>
+          </div>
+          <div className="stat-card progress">
+            <div className="value">{(pct*100).toFixed(1)}%</div>
+            <div className="label">Progresso</div>
+          </div>
+        </div>
+
+        {/* PROGRESS BAR */}
+        <div className="progress-section">
+          <div className="progress-header">
+            <span>Progresso geral rumo à Meloetta Shiny</span>
+            <span className="progress-pct">{done}/{total}</span>
+          </div>
+          <div className="progress-bar-bg">
+            <div className="progress-bar-fill" style={{width:`${pct*100}%`}} />
+          </div>
+          <div className="progress-goal">
+            Faltam <strong style={{color:'var(--red)'}}>{pending}</strong> Pokémon para desbloquear a Meloetta ✨
+          </div>
+        </div>
+
+        {/* BREAKDOWN */}
+        <div className="breakdown-grid">
+          <div className="breakdown-card">
+            <h3>Por Região / DLC</h3>
+            {regioes.map(r => (
+              <div key={r.name}>
+                <div className="breakdown-row">
+                  <span className="breakdown-name">{r.name}</span>
+                  <span className="breakdown-count">{r.done}/{r.total}</span>
+                  <span className="breakdown-count" style={{color:r.color}}>{r.total>0?(r.done/r.total*100).toFixed(0):0}%</span>
+                </div>
+                <MiniBar pct={r.total>0?r.done/r.total:0} color={r.color} />
+              </div>
+            ))}
+          </div>
+          <div className="breakdown-card">
+            <h3>Por Tipo de Tarefa</h3>
+            {tarefas.map(t => (
+              <div key={t.name}>
+                <div className="breakdown-row">
+                  <span className="breakdown-name">{t.name}</span>
+                  <span className="breakdown-count">{t.done}/{t.total}</span>
+                  <span className="breakdown-count" style={{color:t.color}}>{t.total>0?(t.done/t.total*100).toFixed(0):0}%</span>
+                </div>
+                <MiniBar pct={t.total>0?t.done/t.total:0} color={t.color} />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* BLOCKERS */}
+        <div className="blockers-card">
+          <h3>Itens que mais travam a checklist</h3>
+          <div className="blockers-grid">
+            {[
+              {val:16, label:'Exclusivos / Troca Scarlet'},
+              {val:9, label:'Trocas por item'},
+              {val:20, label:'Upgrades de BP'},
+              {val:6, label:'Formas regionais'},
+            ].map(b => (
+              <div className="blocker-item" key={b.label}>
+                <div className="b-val">{b.val}</div>
+                <div className="b-label">{b.label}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* HOW TO USE */}
+        <div className="howto-card">
+          <strong>Como usar:</strong> Use os filtros abaixo para separar por Região, Status ou Tipo de Tarefa.
+          Filtre por <em>Troca</em> para ver os Pokémon que precisam de troca, ou por <em>Exclusivo</em> para ver os de Scarlet.
+          Sprites carregados via PokéAPI (requer conexão com internet).
+        </div>
+
+        {/* FILTERS */}
+        <div className="filters-bar">
+          <div className="filter-group">
+            <span className="filter-label">Buscar</span>
+            <input
+              type="text"
+              placeholder="Nome ou local..."
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+            />
+          </div>
+          <div className="filter-group">
+            <span className="filter-label">Região</span>
+            <select value={filterRegiao} onChange={e => setFilterRegiao(e.target.value)}>
+              {regioesList.map(r => <option key={r}>{r}</option>)}
+            </select>
+          </div>
+          <div className="filter-group">
+            <span className="filter-label">Status</span>
+            <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
+              {statusList.map(s => <option key={s}>{s}</option>)}
+            </select>
+          </div>
+          <div className="filter-group">
+            <span className="filter-label">Tarefa</span>
+            <select value={filterTarefa} onChange={e => setFilterTarefa(e.target.value)}>
+              {tarefaList.map(t => <option key={t}>{t}</option>)}
+            </select>
+          </div>
+          <span className="filter-count">
+            {filtered.length} de {total} Pokémon
+          </span>
+        </div>
+
+        {/* TABLE */}
+        <div className="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Sprite</th>
+                <th>Pokémon</th>
+                <th>Dex</th>
+                <th>Região / DLC</th>
+                <th>Como conseguir</th>
+                <th>Status</th>
+                <th>Tarefa</th>
+                <th>Observações</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.length === 0 ? (
+                <tr><td colSpan={9} className="no-results">Nenhum Pokémon encontrado com esses filtros.</td></tr>
+              ) : filtered.map(p => (
+                <tr key={p.Num} style={p.Status==='Capturado'||p.Status==='Transferido HOME'?{opacity:0.6}:{}}>
+                  <td className="td-num">{p.Num}</td>
+                  <td className="td-sprite"><PokemonSprite dex={p.Dex} name={p.Pokemon} /></td>
+                  <td className="td-pokemon">{p.Pokemon}</td>
+                  <td className="td-dex">#{String(p.Dex).padStart(3,'0')}</td>
+                  <td><BadgeRegiao r={p.Regiao} /></td>
+                  <td className="como-cell">{p.ComoConseguir}</td>
+                  <td><BadgeStatus s={p.Status} /></td>
+                  <td><BadgeTarefa t={p.Tarefa} /></td>
+                  <td className="td-obs">{p.Observacoes}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div style={{height:32}} />
+      </div>
+
+      <button className="scroll-top" onClick={() => window.scrollTo({top:0,behavior:'smooth'})}>↑</button>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

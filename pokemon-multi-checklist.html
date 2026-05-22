@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pokémon HOME — Checklist Multi-Jogo</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    :root {
+      --bg: #0d0d1a; --surface: #16162a; --surface2: #1e1e36;
+      --border: #2d2d50; --text: #e8e8f0; --muted: #8888aa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+    /* TABS */
+    .game-tabs { display: flex; overflow-x: auto; background: var(--surface); padding: 0 12px; gap: 2px; scrollbar-width: none; }
+    .game-tabs::-webkit-scrollbar { display: none; }
+    .game-tab {
+      display: flex; align-items: center; gap: 7px; padding: 13px 16px;
+      white-space: nowrap; cursor: pointer; border-bottom: 3px solid transparent;
+      font-size: 0.85rem; font-weight: 500; color: var(--muted);
+      background: none; border-top: none; border-left: none; border-right: none;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .game-tab:hover { color: var(--text); }
+    .game-tab.active { color: var(--text); }
+
+    /* HEADER */
+    .game-header { padding: 22px 28px 18px; border-bottom: 1px solid var(--border); }
+    .game-header h2 { font-size: 1.35rem; font-weight: 700; }
+    .game-header .sub { font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
+    .game-note { margin-top: 8px; font-size: 0.78rem; padding: 5px 11px; border-radius: 6px; display: inline-block; background: rgba(0,0,0,0.3); color: rgba(255,255,255,0.65); }
+
+    /* MAIN */
+    .main { padding: 20px 28px; max-width: 1300px; margin: 0 auto; }
+
+    /* STATS */
+    .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px,1fr)); gap: 12px; margin-bottom: 16px; }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 15px; text-align: center; }
+    .stat-card .val { font-size: 1.9rem; font-weight: 700; line-height: 1; margin-bottom: 4px; }
+    .stat-card .lbl { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+
+    /* PROGRESS */
+    .progress-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 15px 20px; margin-bottom: 16px; }
+    .progress-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 0.88rem; }
+    .bar-bg { background: var(--surface2); border-radius: 999px; height: 11px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.5s ease; }
+
+    /* OVERVIEW */
+    .overview-game-row { display: grid; grid-template-columns: 200px 1fr 80px 80px; align-items: center; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+    .overview-game-row:last-child { border-bottom: none; }
+    .ov-game-name { font-size: 0.88rem; font-weight: 600; display: flex; align-items: center; gap: 7px; }
+    .ov-game-sub { font-size: 0.72rem; color: var(--muted); }
+    .ov-count { font-size: 0.82rem; text-align: right; white-space: nowrap; }
+    .ov-pct { font-size: 0.82rem; font-weight: 700; text-align: right; white-space: nowrap; }
+    .ov-null { font-size: 0.78rem; color: var(--muted); font-style: italic; }
+    .grand-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+    .grand-card h3 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); margin-bottom: 14px; }
+
+    /* BUTTONS */
+    .bulk-row { display: flex; gap: 9px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      padding: 6px 14px; border-radius: 8px; font-size: 0.8rem; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border); background: var(--surface);
+      color: var(--text); transition: background 0.12s, border-color 0.12s;
+    }
+    .btn:hover { background: var(--surface2); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-danger { border-color: #ef4444; color: #f87171; }
+    .btn-danger:hover { background: rgba(239,68,68,0.1); }
+    .btn-cache { border-color: var(--muted); color: var(--muted); font-size: 0.75rem; padding: 5px 11px; }
+    .btn-cache:hover { border-color: var(--text); color: var(--text); background: var(--surface2); }
+
+    /* FILTERS */
+    .filters-bar { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; margin-bottom: 14px; }
+    .fl { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; }
+    input[type=text], select {
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      padding: 6px 11px; border-radius: 8px; font-size: 0.83rem; outline: none;
+      transition: border-color 0.15s;
+    }
+    input[type=text] { width: 190px; }
+    input[type=text]::placeholder { color: var(--muted); }
+    input[type=text]:focus, select:focus { border-color: #7C3AED; }
+    .result-count { margin-left: auto; font-size: 0.78rem; color: var(--muted); }
+    .sort-btn {
+      padding: 5px 10px; border-radius: 6px; font-size: 0.75rem; cursor: pointer;
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+      transition: all 0.12s;
+    }
+    .sort-btn.active { border-color: #7C3AED; color: #a78bfa; background: rgba(124,58,237,0.1); }
+    .sort-btn:hover { color: var(--text); }
+
+    /* TABLE */
+    .tbl-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; }
+    thead tr { background: var(--surface2); }
+    th {
+      padding: 9px 13px; text-align: left; font-size: 0.7rem; text-transform: uppercase;
+      letter-spacing: 0.07em; color: var(--muted); border-bottom: 1px solid var(--border);
+      white-space: nowrap; cursor: pointer; user-select: none;
+    }
+    th:hover { color: var(--text); }
+    tbody tr { border-bottom: 1px solid var(--border); transition: background 0.1s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--surface2); }
+    td { padding: 7px 13px; font-size: 0.86rem; vertical-align: middle; }
+    .td-num { color: var(--muted); font-size: 0.73rem; width: 32px; }
+    .td-sprite { width: 46px; text-align: center; }
+    .td-sprite img { width: 34px; height: 34px; image-rendering: pixelated; object-fit: contain; }
+    .td-name { font-weight: 600; }
+    .td-dex { color: var(--muted); font-size: 0.73rem; }
+    .exc-tag { font-size: 0.65rem; color: #fbbf24; background: rgba(251,191,36,0.12); border-radius: 4px; padding: 1px 5px; margin-left: 5px; vertical-align: middle; }
+
+    /* STATUS BADGE */
+    .status-badge {
+      display: inline-block; padding: 3px 11px; border-radius: 999px;
+      font-size: 0.7rem; font-weight: 600; cursor: pointer; user-select: none;
+      white-space: nowrap; border: none; background: none;
+      transition: transform 0.1s, filter 0.1s;
+    }
+    .status-badge:hover { filter: brightness(1.2); }
+    .status-badge:active { transform: scale(0.95); }
+    .s-pendente      { background: rgba(107,114,128,0.18); color: #9ca3af; }
+    .s-capturado     { background: rgba(52,211,153,0.18); color: #34d399; }
+    .s-transferido   { background: rgba(96,165,250,0.18); color: #60a5fa; }
+    .s-exclusivo     { background: rgba(251,191,36,0.18); color: #fbbf24; }
+    .s-em-andamento  { background: rgba(251,146,60,0.18); color: #fb923c; }
+    .row-capturado   { opacity: 0.55; }
+    .row-transferido { opacity: 0.38; }
+
+    /* WARNINGS */
+    .banner { border-radius: 8px; padding: 9px 14px; margin-bottom: 14px; font-size: 0.82rem; }
+    .banner-yellow { background: rgba(251,191,36,0.08); border: 1px solid rgba(251,191,36,0.25); color: #fbbf24; }
+    .banner-red    { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25); color: #f87171; }
+
+    /* LEGEND */
+    .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--muted); }
+
+    /* CENTER STATE */
+    .center-state { text-align: center; padding: 72px 32px; color: var(--muted); }
+    .spinner { width: 38px; height: 38px; border: 3px solid var(--border); border-top-color: #7C3AED; border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 14px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* PAGINATION */
+    .pagination { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 18px; }
+    .page-info { font-size: 0.8rem; color: var(--muted); }
+
+    .scroll-top { position: fixed; bottom: 20px; right: 20px; background: #7C3AED; color: #fff; border: none; border-radius: 50%; width: 36px; height: 36px; font-size: 1rem; cursor: pointer; box-shadow: 0 4px 12px rgba(124,58,237,0.4); display: flex; align-items: center; justify-content: center; z-index: 100; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useMemo, useCallback } = React;
+
+// ─── GAME CONFIG ─────────────────────────────────────────────────────────────
+const GAMES = [
+  {
+    id: 'sword',
+    name: 'Pokémon Sword',
+    subtitle: 'Galar + Isle of Armor + Crown Tundra',
+    color: '#3B82F6', gradient: 'linear-gradient(135deg,#1e3a8a,#1e40af)',
+    icon: '⚔️', type: 'multi',
+    slugs: ['galar','isle-of-armor','crown-tundra'],
+    note: 'Pokédex completa de Galar + ambas as DLCs',
+    homeOk: true,
+    // Sword exclusives (Shield players need to trade)
+    exclusives: new Set([338,574,575,576,627,628,633,634,635,766,776,782,783,784,841,865,874,888]),
+  },
+  {
+    id: 'arceus',
+    name: 'Legends: Arceus',
+    subtitle: 'Pokédex de Hisui (242 Pokémon)',
+    color: '#7C3AED', gradient: 'linear-gradient(135deg,#3b0764,#4c1d95)',
+    icon: '🌟', type: 'multi',
+    slugs: ['hisui'],
+    note: 'Inclui todas as formas Hisuianas',
+    homeOk: true,
+    exclusives: new Set(),
+  },
+  {
+    id: 'za',
+    name: 'Legends: Z-A',
+    subtitle: 'Pokédex de Lumiose City',
+    color: '#DC2626', gradient: 'linear-gradient(135deg,#7f1d1d,#991b1b)',
+    icon: '⚡', type: 'multi',
+    slugs: ['legends-za'],
+    note: 'Pokédex específica do Z-A via PokéAPI',
+    homeOk: true,
+    exclusives: new Set(),
+  },
+  {
+    id: 'bdsp',
+    name: 'Brilliant Diamond',
+    subtitle: 'Pokédex Nacional — Ger. I–IV (493 Pokémon)',
+    color: '#1D4ED8', gradient: 'linear-gradient(135deg,#1e3a8a,#1d4ed8)',
+    icon: '💎', type: 'range', rangeEnd: 493,
+    note: 'Todos os Pokémon das Gerações I–IV disponíveis via Pokédex Nacional',
+    homeOk: true,
+    // Diamond exclusives (Pearl players need to trade)
+    exclusives: new Set([198,246,247,248,408,409,214,359,434,435]),
+  },
+  {
+    id: 'firered',
+    name: 'Fire Red',
+    subtitle: 'Pokédex de Kanto (151 Pokémon)',
+    color: '#EA580C', gradient: 'linear-gradient(135deg,#7c2d12,#9a3412)',
+    icon: '🔥', type: 'multi',
+    slugs: ['kanto'],
+    note: 'Os 151 Pokémon originais de Kanto',
+    homeOk: false,
+    homeNote: 'Fire Red ainda não é compatível com o Pokémon HOME — mas a lista já está pronta para quando essa compatibilidade chegar.',
+    // Fire Red exclusives (Leaf Green players need to trade)
+    exclusives: new Set([23,24,43,44,45,56,57,58,59,123,125]),
+  },
+];
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+const SPECIAL_NAMES = {
+  'nidoran-f':'Nidoran♀','nidoran-m':'Nidoran♂','mr-mime':'Mr. Mime',
+  'farfetchd':"Farfetch'd",'ho-oh':'Ho-Oh','mime-jr':'Mime Jr.',
+  'porygon-z':'Porygon-Z','mr-rime':'Mr. Rime','sirfetchd':"Sirfetch'd",
+  'type-null':'Type: Null','jangmo-o':'Jangmo-o','hakamo-o':'Hakamo-o',
+  'kommo-o':'Kommo-o','tapu-koko':'Tapu Koko','tapu-lele':'Tapu Lele',
+  'tapu-bulu':'Tapu Bulu','tapu-fini':'Tapu Fini','chi-yu':'Chi-Yu',
+  'chien-pao':'Chien-Pao','ting-lu':'Ting-Lu','wo-chien':'Wo-Chien',
+  'great-tusk':'Great Tusk','scream-tail':'Scream Tail','brute-bonnet':'Brute Bonnet',
+  'flutter-mane':'Flutter Mane','slither-wing':'Slither Wing','sandy-shocks':'Sandy Shocks',
+  'iron-treads':'Iron Treads','iron-bundle':'Iron Bundle','iron-hands':'Iron Hands',
+  'iron-jugulis':'Iron Jugulis','iron-moth':'Iron Moth','iron-thorns':'Iron Thorns',
+  'roaring-moon':'Roaring Moon','iron-valiant':'Iron Valiant','walking-wake':'Walking Wake',
+  'iron-leaves':'Iron Leaves','gouging-fire':'Gouging Fire','raging-bolt':'Raging Bolt',
+  'iron-boulder':'Iron Boulder','iron-crown':'Iron Crown',
+};
+
+function fmtName(s) {
+  if (SPECIAL_NAMES[s]) return SPECIAL_NAMES[s];
+  return s.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+}
+function spriteUrl(dex) {
+  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${dex}.png`;
+}
+function dedup(list) {
+  const seen = new Set();
+  return list.filter(p => { if (seen.has(p.dex)) return false; seen.add(p.dex); return true; })
+             .sort((a,b) => a.dex - b.dex);
+}
+
+// ─── CACHE ───────────────────────────────────────────────────────────────────
+const CACHE_TTL = 7 * 86400000;
+function cacheGet(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const { data, ts } = JSON.parse(raw);
+    return (Date.now() - ts < CACHE_TTL) ? data : null;
+  } catch { return null; }
+}
+function cacheSet(key, data) {
+  try { localStorage.setItem(key, JSON.stringify({ data, ts: Date.now() })); } catch {}
+}
+function clearGameCache(gameId) {
+  localStorage.removeItem('pkm_dex_' + gameId);
+}
+
+// ─── API ─────────────────────────────────────────────────────────────────────
+async function fetchPokedexSlug(slug) {
+  const r = await fetch(`https://pokeapi.co/api/v2/pokedex/${slug}/`);
+  if (!r.ok) throw new Error(slug + ' not found');
+  const data = await r.json();
+  return data.pokemon_entries.map(e => ({
+    dex: parseInt(e.pokemon_species.url.split('/').filter(Boolean).pop()),
+    name: fmtName(e.pokemon_species.name),
+  }));
+}
+async function fetchSpeciesRange(limit) {
+  const r = await fetch(`https://pokeapi.co/api/v2/pokemon-species?limit=${limit}&offset=0`);
+  const data = await r.json();
+  return data.results.map((s, i) => ({ dex: i + 1, name: fmtName(s.name) }));
+}
+
+// ─── STATUS ──────────────────────────────────────────────────────────────────
+const STATUS_CYCLE  = ['Pendente','Em andamento','Capturado','Transferido HOME','Exclusivo de versão'];
+const STATUS_CLASS  = { 'Pendente':'s-pendente','Em andamento':'s-em-andamento','Capturado':'s-capturado','Transferido HOME':'s-transferido','Exclusivo de versão':'s-exclusivo' };
+const STATUS_EMOJI  = { 'Pendente':'○','Em andamento':'…','Capturado':'✓','Transferido HOME':'🏠','Exclusivo de versão':'★' };
+const STATUS_DONE   = new Set(['Capturado','Transferido HOME']);
+
+// ─── COMPONENTS ──────────────────────────────────────────────────────────────
+function PokemonSprite({ dex, name }) {
+  const [err, setErr] = useState(false);
+  if (err) return <span title={name} style={{fontSize:'1.1rem',color:'var(--muted)'}}>?</span>;
+  return <img src={spriteUrl(dex)} alt={name} onError={() => setErr(true)} loading="lazy" />;
+}
+
+function StatusBadge({ status, onClick }) {
+  return (
+    <button className={`status-badge ${STATUS_CLASS[status] || 's-pendente'}`}
+            onClick={onClick} title="Clique para alterar status">
+      {STATUS_EMOJI[status] || '○'} {status}
+    </button>
+  );
+}
+
+// ─── OVERVIEW ────────────────────────────────────────────────────────────────
+function OverviewSection({ allStatuses, onNavigate }) {
+  const summaries = useMemo(() => GAMES.map(game => {
+    const cached = cacheGet('pkm_dex_' + game.id);
+    const statuses = allStatuses[game.id] || {};
+    const total = cached ? cached.length : null;
+    const cap   = cached ? cached.filter(p => STATUS_DONE.has(statuses[p.dex])).length : 0;
+    const tra   = cached ? cached.filter(p => statuses[p.dex] === 'Transferido HOME').length : 0;
+    const pct   = total ? cap / total : 0;
+    return { game, total, cap, tra, pct };
+  }), [allStatuses]);
+
+  const known    = summaries.filter(s => s.total !== null);
+  const grandTot = known.reduce((a, s) => a + s.total, 0);
+  const grandCap = known.reduce((a, s) => a + s.cap, 0);
+  const grandTra = known.reduce((a, s) => a + s.tra, 0);
+  const grandPct = grandTot > 0 ? grandCap / grandTot : 0;
+
+  return (
+    <div className="main">
+      {/* Global stats */}
+      <div className="stats-row" style={{marginBottom:20}}>
+        <div className="stat-card"><div className="val" style={{color:'#818cf8'}}>{grandTot || '—'}</div><div className="lbl">Total (jogos carregados)</div></div>
+        <div className="stat-card"><div className="val" style={{color:'#34d399'}}>{grandCap}</div><div className="lbl">Capturados</div></div>
+        <div className="stat-card"><div className="val" style={{color:'#60a5fa'}}>{grandTra}</div><div className="lbl">No HOME</div></div>
+        <div className="stat-card"><div className="val" style={{color:'#fbbf24'}}>{grandTot ? (grandPct*100).toFixed(1)+'%' : '—'}</div><div className="lbl">Progresso geral</div></div>
+      </div>
+
+      {/* Global bar */}
+      {grandTot > 0 && (
+        <div className="progress-wrap" style={{marginBottom:24}}>
+          <div className="progress-row">
+            <span>Progresso geral (todos os jogos carregados)</span>
+            <span style={{fontWeight:700,color:'#818cf8'}}>{grandCap}/{grandTot}</span>
+          </div>
+          <div className="bar-bg">
+            <div className="bar-fill" style={{width:`${grandPct*100}%`,background:'linear-gradient(90deg,#818cf8,#c084fc,#60a5fa)'}} />
+          </div>
+        </div>
+      )}
+
+      {/* Per-game breakdown */}
+      <div className="grand-card">
+        <h3>Progresso por Jogo</h3>
+        {summaries.map(({ game, total, cap, tra, pct }) => (
+          <div key={game.id} className="overview-game-row">
+            <div>
+              <div className="ov-game-name" style={{color: game.color}}>
+                {game.icon} {game.name}
+              </div>
+              <div className="ov-game-sub">{game.subtitle}</div>
+            </div>
+            <div>
+              {total !== null ? (
+                <div className="bar-bg" style={{height:8}}>
+                  <div className="bar-fill" style={{width:`${pct*100}%`,background:game.color,opacity:0.85}} />
+                </div>
+              ) : (
+                <div style={{height:8,background:'var(--surface2)',borderRadius:999,display:'flex',alignItems:'center',paddingLeft:10}}>
+                  <span style={{fontSize:'0.68rem',color:'var(--muted)'}}>Não carregado — abra a aba para carregar</span>
+                </div>
+              )}
+            </div>
+            <div className="ov-count" style={{color:'var(--muted)'}}>
+              {total !== null ? `${cap}/${total}` : '—'}
+            </div>
+            <div className="ov-pct" style={{color: game.color}}>
+              {total !== null ? `${(pct*100).toFixed(1)}%` : '—'}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Legend */}
+      <div className="grand-card" style={{marginTop:16}}>
+        <h3>Legenda de Status</h3>
+        <div className="legend" style={{marginBottom:0}}>
+          {STATUS_CYCLE.map(s => (
+            <div key={s} className="legend-item">
+              <span className={`status-badge ${STATUS_CLASS[s]}`} style={{cursor:'default',fontSize:'0.7rem'}}>
+                {STATUS_EMOJI[s]} {s}
+              </span>
+            </div>
+          ))}
+          <div className="legend-item">
+            <span className="exc-tag">★ Exclusivo</span>
+            <span>= Pokémon exclusivo desta versão (precisa trocar)</span>
+          </div>
+        </div>
+      </div>
+
+      <div style={{height:32}} />
+    </div>
+  );
+}
+
+// ─── GAME SECTION ─────────────────────────────────────────────────────────────
+const PAGE_SIZE = 80;
+
+function GameSection({ game, gameStatuses, onSetStatus }) {
+  const [pokemon, setPokemon]         = useState(null);
+  const [loading, setLoading]         = useState(true);
+  const [error, setError]             = useState(null);
+  const [notAvailable, setNotAvailable] = useState(false);
+  const [search, setSearch]           = useState('');
+  const [filterStatus, setFilterStatus] = useState('Todos');
+  const [page, setPage]               = useState(0);
+  const [sortKey, setSortKey]         = useState('dex');
+  const [sortDir, setSortDir]         = useState('asc');
+  const [cacheVersion, setCacheVersion] = useState(0); // bump to force reload
+
+  function loadData() {
+    setLoading(true); setError(null); setNotAvailable(false);
+    setSearch(''); setFilterStatus('Todos'); setPage(0);
+
+    const cached = cacheGet('pkm_dex_' + game.id);
+    if (cached) { setPokemon(cached); setLoading(false); return; }
+
+    async function fetch_() {
+      try {
+        let list = [];
+        if (game.type === 'range') {
+          list = await fetchSpeciesRange(game.rangeEnd);
+        } else {
+          const results = await Promise.allSettled(game.slugs.map(fetchPokedexSlug));
+          const ok = results.filter(r => r.status === 'fulfilled');
+          if (ok.length === 0) { setNotAvailable(true); setLoading(false); return; }
+          ok.forEach(r => list.push(...r.value));
+          list = dedup(list);
+        }
+        cacheSet('pkm_dex_' + game.id, list);
+        setPokemon(list);
+      } catch(e) { setError(e.message); }
+      finally { setLoading(false); }
+    }
+    fetch_();
+  }
+
+  useEffect(() => { loadData(); }, [game.id, cacheVersion]);
+
+  function handleClearCache() {
+    clearGameCache(game.id);
+    setPokemon(null);
+    setCacheVersion(v => v + 1);
+  }
+
+  function toggleSort(key) {
+    if (sortKey === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
+    else { setSortKey(key); setSortDir('asc'); }
+  }
+
+  const stats = useMemo(() => {
+    if (!pokemon) return { total:0, cap:0, tra:0, pend:0, prog:0 };
+    const total = pokemon.length;
+    const cap   = pokemon.filter(p => STATUS_DONE.has(gameStatuses[p.dex])).length;
+    const tra   = pokemon.filter(p => gameStatuses[p.dex] === 'Transferido HOME').length;
+    const pend  = pokemon.filter(p => !gameStatuses[p.dex] || gameStatuses[p.dex] === 'Pendente').length;
+    return { total, cap, tra, pend, prog: total > 0 ? cap/total : 0 };
+  }, [pokemon, gameStatuses]);
+
+  const filtered = useMemo(() => {
+    if (!pokemon) return [];
+    let list = pokemon.filter(p => {
+      const st = gameStatuses[p.dex] || 'Pendente';
+      if (filterStatus !== 'Todos' && st !== filterStatus) return false;
+      if (search && !p.name.toLowerCase().includes(search.toLowerCase())) return false;
+      return true;
+    });
+    list = [...list].sort((a, b) => {
+      let v = 0;
+      if (sortKey === 'dex')    v = a.dex - b.dex;
+      if (sortKey === 'name')   v = a.name.localeCompare(b.name);
+      if (sortKey === 'status') {
+        const ia = STATUS_CYCLE.indexOf(gameStatuses[a.dex] || 'Pendente');
+        const ib = STATUS_CYCLE.indexOf(gameStatuses[b.dex] || 'Pendente');
+        v = ia - ib;
+      }
+      return sortDir === 'asc' ? v : -v;
+    });
+    return list;
+  }, [pokemon, search, filterStatus, gameStatuses, sortKey, sortDir]);
+
+  const pageCount = Math.ceil(filtered.length / PAGE_SIZE);
+  const pageSlice = filtered.slice(page * PAGE_SIZE, (page+1) * PAGE_SIZE);
+
+  function cycleStatus(dex) {
+    const cur = gameStatuses[dex] || 'Pendente';
+    const next = STATUS_CYCLE[(STATUS_CYCLE.indexOf(cur) + 1) % STATUS_CYCLE.length];
+    onSetStatus(dex, next);
+  }
+
+  function markAll(status) { pokemon?.forEach(p => onSetStatus(p.dex, status)); }
+  function resetAll() { pokemon?.forEach(p => onSetStatus(p.dex, 'Pendente')); }
+
+  function sortIndicator(key) {
+    if (sortKey !== key) return ' ↕';
+    return sortDir === 'asc' ? ' ↑' : ' ↓';
+  }
+
+  if (loading) return (
+    <div className="center-state">
+      <div className="spinner" />
+      <div>Carregando Pokédex via PokéAPI…</div>
+      <div style={{fontSize:'0.8rem',color:'var(--muted)',marginTop:6}}>Isso pode levar alguns segundos. Os dados ficam em cache por 7 dias.</div>
+    </div>
+  );
+
+  if (notAvailable) return (
+    <div className="center-state">
+      <div style={{fontSize:'2.5rem',marginBottom:14}}>🚧</div>
+      <div style={{fontWeight:600,fontSize:'1rem',marginBottom:8}}>Pokédex ainda não disponível na PokéAPI</div>
+      <div style={{fontSize:'0.84rem',maxWidth:440,margin:'0 auto 20px',lineHeight:1.6,color:'var(--muted)'}}>
+        A checklist de <strong style={{color:'var(--text)'}}>{game.name}</strong> só será ativada quando os dados
+        oficiais do jogo estiverem na PokéAPI, para garantir que só Pokémon
+        originados <em>neste jogo</em> sejam rastreados.
+      </div>
+      <button className="btn" onClick={handleClearCache}>↺ Tentar novamente</button>
+    </div>
+  );
+
+  if (error) return (
+    <div className="center-state">
+      <div style={{fontSize:'2rem',marginBottom:12}}>⚠️</div>
+      <div style={{marginBottom:12}}>Erro: {error}</div>
+      <button className="btn" onClick={handleClearCache}>↺ Tentar novamente</button>
+    </div>
+  );
+
+  return (
+    <div className="main">
+      {/* Fire Red HOME warning */}
+      {!game.homeOk && (
+        <div className="banner banner-yellow">
+          ⚠️ {game.homeNote}
+        </div>
+      )}
+
+      {/* Exclusives legend (if game has any) */}
+      {game.exclusives.size > 0 && (
+        <div className="banner banner-red" style={{color:'#fca5a5'}}>
+          ★ Pokémon marcados com <span className="exc-tag">★ Exclusivo</span> são exclusivos desta versão e precisam de troca com a versão parceira para serem obtidos.
+        </div>
+      )}
+
+      {/* Stats */}
+      <div className="stats-row">
+        <div className="stat-card"><div className="val" style={{color:'#818cf8'}}>{stats.total}</div><div className="lbl">Total</div></div>
+        <div className="stat-card"><div className="val" style={{color:'#34d399'}}>{stats.cap}</div><div className="lbl">Capturados</div></div>
+        <div className="stat-card"><div className="val" style={{color:'#60a5fa'}}>{stats.tra}</div><div className="lbl">No HOME</div></div>
+        <div className="stat-card"><div className="val" style={{color:'#f87171'}}>{stats.pend}</div><div className="lbl">Pendentes</div></div>
+        <div className="stat-card"><div className="val" style={{color:'#fbbf24'}}>{(stats.prog*100).toFixed(1)}%</div><div className="lbl">Progresso</div></div>
+      </div>
+
+      {/* Progress bar */}
+      <div className="progress-wrap">
+        <div className="progress-row">
+          <span>Progresso de captura</span>
+          <span style={{fontWeight:700,color:game.color}}>{stats.cap}/{stats.total}</span>
+        </div>
+        <div className="bar-bg">
+          <div className="bar-fill" style={{width:`${stats.prog*100}%`,background:`linear-gradient(90deg,${game.color}99,${game.color})`}} />
+        </div>
+      </div>
+
+      {/* Bulk + cache */}
+      <div className="bulk-row">
+        <button className="btn" onClick={() => markAll('Capturado')}>✓ Marcar todos Capturado</button>
+        <button className="btn" onClick={() => markAll('Transferido HOME')}>🏠 Marcar todos no HOME</button>
+        <button className="btn btn-danger" onClick={() => { if(confirm('Resetar progresso deste jogo?')) resetAll(); }}>⟳ Resetar</button>
+        <button className="btn btn-cache" onClick={handleClearCache} title="Força novo download da lista da PokéAPI">↺ Atualizar lista da API</button>
+      </div>
+
+      {/* Filters + sort */}
+      <div className="filters-bar">
+        <span className="fl">Buscar</span>
+        <input type="text" placeholder="Nome do Pokémon…" value={search}
+               onChange={e => { setSearch(e.target.value); setPage(0); }} />
+        <span className="fl">Status</span>
+        <select value={filterStatus} onChange={e => { setFilterStatus(e.target.value); setPage(0); }}>
+          <option>Todos</option>
+          {STATUS_CYCLE.map(s => <option key={s}>{s}</option>)}
+        </select>
+        <span className="fl">Ordenar</span>
+        {[['dex','Nº Dex'],['name','Nome'],['status','Status']].map(([k,l]) => (
+          <button key={k} className={`sort-btn ${sortKey===k?'active':''}`} onClick={() => toggleSort(k)}>
+            {l}{sortIndicator(k)}
+          </button>
+        ))}
+        <span className="result-count">{filtered.length} de {stats.total}</span>
+      </div>
+
+      {/* Table */}
+      <div className="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Sprite</th>
+              <th onClick={() => toggleSort('name')} title="Ordenar por nome">Pokémon{sortIndicator('name')}</th>
+              <th onClick={() => toggleSort('dex')}  title="Ordenar por Dex">Dex{sortIndicator('dex')}</th>
+              <th onClick={() => toggleSort('status')} title="Ordenar por status">Status (clique para alterar){sortIndicator('status')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {pageSlice.length === 0 ? (
+              <tr><td colSpan={5} style={{textAlign:'center',padding:40,color:'var(--muted)'}}>Nenhum Pokémon encontrado.</td></tr>
+            ) : pageSlice.map((p, i) => {
+              const st = gameStatuses[p.dex] || 'Pendente';
+              const rowCls = st === 'Capturado' ? 'row-capturado' : st === 'Transferido HOME' ? 'row-transferido' : '';
+              const isExclusive = game.exclusives.has(p.dex);
+              return (
+                <tr key={p.dex} className={rowCls}>
+                  <td className="td-num">{page*PAGE_SIZE + i + 1}</td>
+                  <td className="td-sprite"><PokemonSprite dex={p.dex} name={p.name} /></td>
+                  <td className="td-name">
+                    {p.name}
+                    {isExclusive && <span className="exc-tag">★ Exclusivo</span>}
+                  </td>
+                  <td className="td-dex">#{String(p.dex).padStart(4,'0')}</td>
+                  <td><StatusBadge status={st} onClick={() => cycleStatus(p.dex)} /></td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Pagination */}
+      {pageCount > 1 && (
+        <div className="pagination">
+          <button className="btn" disabled={page===0} onClick={() => { setPage(p=>p-1); window.scrollTo({top:0,behavior:'smooth'}); }}>← Anterior</button>
+          <span className="page-info">Página {page+1} de {pageCount}</span>
+          <button className="btn" disabled={page>=pageCount-1} onClick={() => { setPage(p=>p+1); window.scrollTo({top:0,behavior:'smooth'}); }}>Próxima →</button>
+        </div>
+      )}
+      <div style={{height:32}} />
+    </div>
+  );
+}
+
+// ─── APP ─────────────────────────────────────────────────────────────────────
+function App() {
+  const [currentTab, setCurrentTab] = useState('overview');
+  const [allStatuses, setAllStatuses] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('pkm_multi_status') || '{}'); }
+    catch { return {}; }
+  });
+
+  useEffect(() => {
+    localStorage.setItem('pkm_multi_status', JSON.stringify(allStatuses));
+  }, [allStatuses]);
+
+  function handleSetStatus(gameId, dex, status) {
+    setAllStatuses(prev => {
+      const g = { ...(prev[gameId] || {}) };
+      if (status === 'Pendente') delete g[dex]; else g[dex] = status;
+      return { ...prev, [gameId]: g };
+    });
+  }
+
+  const game = GAMES.find(g => g.id === currentTab);
+
+  return (
+    <>
+      {/* Tabs */}
+      <div style={{borderBottom:'1px solid var(--border)', background:'var(--surface)'}}>
+        <div style={{padding:'10px 16px 0', fontSize:'0.7rem', color:'var(--muted)', letterSpacing:'0.06em', textTransform:'uppercase'}}>
+          Pokémon HOME — Checklist Multi-Jogo
+        </div>
+        <div className="game-tabs">
+          {/* Overview tab */}
+          <button
+            className={`game-tab ${currentTab==='overview'?'active':''}`}
+            style={currentTab==='overview'?{borderBottomColor:'#818cf8',color:'#818cf8'}:{}}
+            onClick={() => setCurrentTab('overview')}
+          >
+            📊 Visão Geral
+          </button>
+          {/* Game tabs */}
+          {GAMES.map(g => (
+            <button key={g.id}
+              className={`game-tab ${currentTab===g.id?'active':''}`}
+              style={currentTab===g.id?{borderBottomColor:g.color,color:g.color}:{}}
+              onClick={() => setCurrentTab(g.id)}
+            >
+              {g.icon} {g.name}
+              {!g.homeOk && <span style={{fontSize:'0.6rem',marginLeft:3,color:'#fb923c'}}>●</span>}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Game header (not for overview) */}
+      {game && (
+        <div className="game-header" style={{background: game.gradient}}>
+          <h2>{game.icon} {game.name}</h2>
+          <div className="sub">{game.subtitle}</div>
+          <div className="game-note">{game.note}</div>
+        </div>
+      )}
+
+      {/* Content */}
+      {currentTab === 'overview' ? (
+        <>
+          <div className="game-header" style={{background:'linear-gradient(135deg,#1a1a3a,#16213e)'}}>
+            <h2>📊 Visão Geral</h2>
+            <div className="sub">Progresso consolidado de todos os jogos</div>
+            <div className="game-note">● Ponto laranja = jogo ainda não compatível com HOME</div>
+          </div>
+          <OverviewSection allStatuses={allStatuses} onNavigate={setCurrentTab} />
+        </>
+      ) : (
+        <GameSection
+          key={currentTab}
+          game={game}
+          gameStatuses={allStatuses[currentTab] || {}}
+          onSetStatus={(dex, status) => handleSetStatus(currentTab, dex, status)}
+        />
+      )}
+
+      <button className="scroll-top" onClick={() => window.scrollTo({top:0,behavior:'smooth'})}>↑</button>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

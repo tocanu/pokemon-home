@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pokémon HOME — Coleção Completa</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#08080f;--surface:#0f0f1e;--surface2:#171728;--surface3:#1f1f35;
+      --border:#272745;--text:#eeeef8;--muted:#6060a0;
+      --red:#e3350d;--blue:#3a6de8;--yellow:#ffcb05;--green:#2ec97a;--purple:#b44fe0;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;
+      background-image:radial-gradient(ellipse at 15% 0%,rgba(58,110,232,.1) 0%,transparent 55%),
+                       radial-gradient(ellipse at 85% 100%,rgba(227,53,13,.07) 0%,transparent 55%);}
+    .pixel{font-family:'Press Start 2P',monospace!important;}
+
+    /* ── TOP BAR ── */
+    .top-bar{background:var(--surface);border-bottom:2px solid var(--border);padding:7px 16px;
+      display:flex;align-items:center;gap:10px;}
+    .top-bar-title{font-family:'Press Start 2P',monospace;font-size:0.52rem;color:var(--muted);letter-spacing:.05em;}
+    .top-bar-logo{font-family:'Press Start 2P',monospace;font-size:0.65rem;color:var(--red);}
+
+    /* ── TABS ── */
+    .tabs-bar{display:flex;overflow-x:auto;background:var(--surface);scrollbar-width:none;border-bottom:2px solid var(--border);}
+    .tabs-bar::-webkit-scrollbar{display:none;}
+    .tab-btn{display:flex;align-items:center;gap:6px;padding:11px 15px;white-space:nowrap;cursor:pointer;
+      border-bottom:3px solid transparent;font-size:0.78rem;font-weight:700;color:var(--muted);
+      background:none;border-top:none;border-left:none;border-right:none;transition:color .12s,border-color .12s,background .12s;}
+    .tab-btn:hover{color:var(--text);background:rgba(255,255,255,.03);}
+    .tab-btn.active{color:var(--text);}
+
+    /* ── HEADER ── */
+    .section-header{padding:20px 26px 16px;border-bottom:2px solid var(--border);position:relative;overflow:hidden;}
+    .section-header::after{content:'';position:absolute;inset:0;
+      background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,.07) 3px,rgba(0,0,0,.07) 4px);
+      pointer-events:none;}
+    .section-header h2{font-family:'Press Start 2P',monospace;font-size:0.95rem;font-weight:400;line-height:1.6;
+      text-shadow:2px 2px 0 rgba(0,0,0,.7);}
+    .section-header .sub{font-size:0.77rem;color:rgba(255,255,255,.55);margin-top:7px;}
+    .section-note{margin-top:8px;font-size:0.71rem;padding:5px 11px;display:inline-block;
+      background:rgba(0,0,0,.45);color:rgba(255,255,255,.5);border-left:3px solid rgba(255,255,255,.18);}
+
+    /* ── LAYOUT ── */
+    .main{padding:18px 26px;max-width:1300px;margin:0 auto;}
+
+    /* ── STATS ── */
+    .stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:9px;margin-bottom:13px;}
+    .stat-card{background:var(--surface);border:2px solid var(--border);padding:14px 10px;text-align:center;
+      position:relative;box-shadow:3px 3px 0 rgba(0,0,0,.6);transition:transform .1s,box-shadow .1s;cursor:default;}
+    .stat-card:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 rgba(0,0,0,.6);}
+    .stat-card .val{font-family:'Press Start 2P',monospace;font-size:1.3rem;font-weight:400;
+      line-height:1;margin-bottom:9px;text-shadow:2px 2px 0 rgba(0,0,0,.6);}
+    .stat-card .lbl{font-size:0.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;}
+
+    /* ── PROGRESS ── */
+    .prog-wrap{background:var(--surface);border:2px solid var(--border);padding:13px 17px;margin-bottom:13px;
+      box-shadow:3px 3px 0 rgba(0,0,0,.5);}
+    .prog-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;font-size:0.85rem;}
+    .bar-bg{background:var(--surface2);border:1px solid var(--border);height:11px;overflow:hidden;}
+    .bar-fill{height:100%;transition:width .5s ease;}
+
+    /* ── GEN GRID ── */
+    .gen-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(188px,1fr));gap:8px;margin-bottom:16px;}
+    .gen-card{background:var(--surface);border:2px solid var(--border);padding:11px 13px;cursor:pointer;
+      box-shadow:2px 2px 0 rgba(0,0,0,.5);transition:transform .1s,box-shadow .1s,border-color .12s;}
+    .gen-card:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 rgba(0,0,0,.5);}
+    .gen-card.active-filter{border-color:var(--accent-color,#3a6de8);box-shadow:3px 3px 0 var(--accent-color,#3a6de8);}
+    .gen-card .gc-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+    .gen-card .gc-name{font-size:0.8rem;font-weight:700;}
+    .gen-card .gc-region{font-size:0.67rem;color:var(--muted);}
+    .gen-card .gc-pct{font-family:'Press Start 2P',monospace;font-size:0.6rem;}
+    .gen-mini-bar{height:4px;overflow:hidden;background:var(--surface2);}
+    .gen-mini-fill{height:100%;}
+
+    /* ── FILTERS ── */
+    .filters-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;}
+    .fl{font-size:0.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;white-space:nowrap;}
+    input[type=text],select{background:var(--surface);border:2px solid var(--border);color:var(--text);
+      padding:6px 10px;font-size:0.81rem;outline:none;transition:border-color .12s;}
+    input[type=text]{width:175px;}
+    input[type=text]::placeholder{color:var(--muted);}
+    input[type=text]:focus,select:focus{border-color:var(--blue);}
+    .result-count{margin-left:auto;font-size:0.73rem;color:var(--muted);}
+    .sort-btn{padding:5px 10px;font-size:0.71rem;cursor:pointer;border:2px solid var(--border);
+      background:var(--surface);color:var(--muted);transition:all .1s;box-shadow:2px 2px 0 rgba(0,0,0,.4);}
+    .sort-btn:hover{color:var(--text);}
+    .sort-btn.active{border-color:var(--blue);color:#7ab0ff;background:rgba(58,110,232,.12);box-shadow:2px 2px 0 var(--blue);}
+
+    /* ── TABLE ── */
+    .tbl-wrap{overflow-x:auto;border:2px solid var(--border);box-shadow:4px 4px 0 rgba(0,0,0,.6);}
+    table{width:100%;border-collapse:collapse;}
+    thead tr{background:var(--surface2);}
+    th{padding:9px 11px;text-align:left;font-family:'Press Start 2P',monospace;font-size:0.58rem;font-weight:400;
+       text-transform:uppercase;letter-spacing:.07em;color:var(--muted);
+       border-bottom:2px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none;}
+    th:hover{color:var(--text);}
+    tbody tr{border-bottom:1px solid var(--border);transition:background .08s;}
+    tbody tr:last-child{border-bottom:none;}
+    td{padding:6px 11px;font-size:0.84rem;vertical-align:middle;}
+    .td-num{color:var(--muted);font-size:0.68rem;width:28px;font-family:monospace;}
+    .td-spr{width:46px;text-align:center;}
+    .td-name{font-weight:700;}
+    .td-dex{color:var(--muted);font-size:0.69rem;font-family:monospace;}
+    .td-gen{font-size:0.72rem;}
+    .exc-tag{font-size:0.6rem;color:var(--yellow);background:rgba(255,203,5,.1);
+      border:1px solid rgba(255,203,5,.3);padding:1px 5px;margin-left:5px;}
+
+    /* ── QUICK CAPTURE BUTTON ── */
+    .td-qcap{width:36px;text-align:center;padding:4px 6px!important;}
+    .qcap-btn{width:28px;height:28px;border-radius:50%;border:2px solid var(--border);
+      background:var(--surface2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;
+      font-size:0.85rem;transition:all .12s;position:relative;}
+    .qcap-btn:hover{border-color:var(--green);transform:scale(1.12);}
+    .qcap-btn.qc-cap{border-color:var(--green);background:rgba(46,201,122,.18);
+      box-shadow:0 0 8px rgba(46,201,122,.45),inset 0 0 6px rgba(46,201,122,.15);}
+    .qcap-btn.qc-shiny{border-color:var(--purple);background:rgba(180,79,224,.18);
+      box-shadow:0 0 8px rgba(180,79,224,.45);}
+    .qcap-btn.qc-ambos{border-color:var(--yellow);background:rgba(255,203,5,.18);
+      box-shadow:0 0 8px rgba(255,203,5,.45);}
+    .qcap-btn.qc-tra{border-color:var(--blue);background:rgba(58,110,232,.2);
+      box-shadow:0 0 8px rgba(58,110,232,.45);}
+    .qcap-btn.qc-and{border-color:#fb923c;background:rgba(251,146,60,.15);}
+
+    /* ── SPRITE + OVERLAY ── */
+    .spr-wrap{position:relative;display:inline-block;}
+    .spr-wrap img{width:36px;height:36px;image-rendering:pixelated;object-fit:contain;display:block;}
+    .spr-badge{position:absolute;bottom:-3px;right:-3px;width:14px;height:14px;border-radius:50%;
+      display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:900;
+      border:1.5px solid var(--bg);line-height:1;}
+    .sb-cap  {background:var(--green);color:#fff;}
+    .sb-shiny{background:var(--purple);color:#fff;}
+    .sb-ambos{background:var(--yellow);color:#000;}
+    .sb-tra  {background:var(--blue);color:#fff;}
+
+    /* ── ROW STATUS STYLES ── */
+    /* Captured / Tenho — green left stripe */
+    tbody tr.row-tenho{background:rgba(46,201,122,.06);border-left:4px solid var(--green);}
+    tbody tr.row-tenho td:first-child{padding-left:8px;}
+    tbody tr.row-tenho:hover{background:rgba(46,201,122,.11);}
+    tbody tr.row-tenho .spr-wrap img{filter:drop-shadow(0 0 5px rgba(46,201,122,.65));}
+
+    /* Shiny — purple left stripe */
+    tbody tr.row-shiny{background:rgba(180,79,224,.07);border-left:4px solid var(--purple);}
+    tbody tr.row-shiny:hover{background:rgba(180,79,224,.13);}
+    tbody tr.row-shiny .spr-wrap img{filter:drop-shadow(0 0 6px rgba(180,79,224,.7));}
+
+    /* Ambos — gold left stripe */
+    tbody tr.row-ambos{background:rgba(255,203,5,.06);border-left:4px solid var(--yellow);}
+    tbody tr.row-ambos:hover{background:rgba(255,203,5,.11);}
+    tbody tr.row-ambos .spr-wrap img{filter:drop-shadow(0 0 6px rgba(255,203,5,.7));}
+
+    /* Em andamento */
+    tbody tr.row-and{background:rgba(251,146,60,.05);border-left:4px solid #fb923c;}
+    tbody tr.row-and:hover{background:rgba(251,146,60,.1);}
+
+    /* Capturado jogo — green */
+    tbody tr.row-cap{background:rgba(46,201,122,.06);border-left:4px solid var(--green);}
+    tbody tr.row-cap:hover{background:rgba(46,201,122,.11);}
+    tbody tr.row-cap .spr-wrap img{filter:drop-shadow(0 0 5px rgba(46,201,122,.6));}
+
+    /* Transferido HOME — blue */
+    tbody tr.row-tra{background:rgba(58,110,232,.07);border-left:4px solid var(--blue);}
+    tbody tr.row-tra:hover{background:rgba(58,110,232,.13);}
+    tbody tr.row-tra .spr-wrap img{filter:drop-shadow(0 0 5px rgba(58,110,232,.6));}
+
+    /* Exclusivo versão */
+    tbody tr.row-exc{background:rgba(255,203,5,.05);border-left:4px solid var(--yellow);}
+
+    /* ── HOME STATUS BADGES ── */
+    .hbadge{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;
+      font-size:0.7rem;font-weight:700;cursor:pointer;user-select:none;white-space:nowrap;
+      border:2px solid transparent;background:none;transition:filter .1s,transform .1s;letter-spacing:.02em;}
+    .hbadge:hover{filter:brightness(1.25);transform:scale(1.05);}
+    .hbadge:active{transform:scale(.95);}
+    .h-nao  {background:rgba(96,96,160,.15);color:var(--muted);border-color:rgba(96,96,160,.2);}
+    .h-tenho{background:rgba(46,201,122,.18);color:var(--green);border-color:rgba(46,201,122,.35);}
+    .h-shiny{background:rgba(180,79,224,.18);color:var(--purple);border-color:rgba(180,79,224,.35);}
+    .h-ambos{background:rgba(255,203,5,.18);color:var(--yellow);border-color:rgba(255,203,5,.35);}
+
+    /* ── GAME STATUS BADGES ── */
+    .gbadge{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;
+      font-size:0.7rem;font-weight:700;cursor:pointer;user-select:none;white-space:nowrap;
+      border:2px solid transparent;background:none;transition:filter .1s,transform .1s;letter-spacing:.02em;}
+    .gbadge:hover{filter:brightness(1.25);transform:scale(1.05);}
+    .gbadge:active{transform:scale(.95);}
+    .g-pend{background:rgba(96,96,160,.15);color:var(--muted);border-color:rgba(96,96,160,.2);}
+    .g-and {background:rgba(251,146,60,.15);color:#fb923c;border-color:rgba(251,146,60,.3);}
+    .g-cap {background:rgba(46,201,122,.18);color:var(--green);border-color:rgba(46,201,122,.35);}
+    .g-tra {background:rgba(58,110,232,.2);color:#7ab0ff;border-color:rgba(58,110,232,.4);}
+    .g-exc {background:rgba(255,203,5,.18);color:var(--yellow);border-color:rgba(255,203,5,.35);}
+
+    /* ── MELOETTA SPECIFIC ── */
+    .mel-badge-reg-paldea   {background:rgba(58,110,232,.15);color:#7ab0ff;}
+    .mel-badge-reg-kitakami {background:rgba(46,201,122,.15);color:var(--green);}
+    .mel-badge-reg-blueberry{background:rgba(180,79,224,.15);color:var(--purple);}
+    .mel-badge-tar-captura  {background:rgba(58,110,232,.15);color:#7ab0ff;}
+    .mel-badge-tar-evolucao {background:rgba(46,201,122,.15);color:var(--green);}
+    .mel-badge-tar-troca    {background:rgba(167,139,250,.15);color:#a78bfa;}
+    .mel-badge-tar-exclusivo{background:rgba(255,203,5,.15);color:var(--yellow);}
+    .mel-badge-tar-upgrade  {background:rgba(251,146,60,.15);color:#fb923c;}
+    .mel-badge-tar-ovo      {background:rgba(244,114,182,.15);color:#f472b6;}
+    .badge-inline{display:inline-block;padding:2px 8px;font-size:0.67rem;font-weight:700;}
+    .como-cell{font-size:0.77rem;color:var(--muted);max-width:210px;line-height:1.4;}
+
+    /* ── BULK / BUTTONS ── */
+    .bulk-row{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center;}
+    .btn{padding:6px 14px;font-size:0.78rem;font-weight:700;cursor:pointer;
+      border:2px solid var(--border);background:var(--surface);color:var(--text);
+      transition:background .1s,transform .1s,box-shadow .1s;
+      box-shadow:2px 2px 0 rgba(0,0,0,.5);letter-spacing:.02em;}
+    .btn:hover{background:var(--surface2);transform:translate(-1px,-1px);box-shadow:3px 3px 0 rgba(0,0,0,.5);}
+    .btn:active{transform:translate(1px,1px);box-shadow:1px 1px 0 rgba(0,0,0,.5);}
+    .btn:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none;}
+    .btn-danger{border-color:var(--red);color:#f87171;}
+    .btn-danger:hover{background:rgba(227,53,13,.12);}
+    .btn-cache{border-color:var(--muted);color:var(--muted);font-size:0.7rem;padding:4px 10px;}
+    .btn-cache:hover{border-color:var(--text);color:var(--text);}
+
+    /* ── BANNERS ── */
+    .banner{padding:9px 14px;margin-bottom:12px;font-size:0.79rem;border-left:4px solid;}
+    .banner-yellow{background:rgba(255,203,5,.06);border-color:var(--yellow);color:var(--yellow);}
+    .banner-red   {background:rgba(227,53,13,.06);border-color:var(--red);color:#fca5a5;}
+    .banner-blue  {background:rgba(58,110,232,.06);border-color:var(--blue);color:#93c5fd;}
+
+    /* ── OVERVIEW ── */
+    .ov-card{background:var(--surface);border:2px solid var(--border);padding:18px;margin-bottom:13px;
+      box-shadow:3px 3px 0 rgba(0,0,0,.5);}
+    .ov-card h3{font-family:'Press Start 2P',monospace;font-size:0.6rem;font-weight:400;
+      text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:14px;}
+    .ov-row{display:grid;grid-template-columns:170px 1fr 70px 70px;align-items:center;gap:14px;
+      padding:11px 0;border-bottom:1px solid var(--border);}
+    .ov-row:last-child{border-bottom:none;}
+    .ov-name{font-size:0.85rem;font-weight:700;}
+    .ov-sub{font-size:0.69rem;color:var(--muted);}
+    .ov-count{font-size:0.79rem;text-align:right;white-space:nowrap;color:var(--muted);font-family:monospace;}
+    .ov-pct{font-family:'Press Start 2P',monospace;font-size:0.63rem;text-align:right;white-space:nowrap;}
+
+    /* ── STATES ── */
+    .center-state{text-align:center;padding:70px 32px;color:var(--muted);}
+    .spinner{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--blue);
+      border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 13px;}
+    @keyframes spin{to{transform:rotate(360deg);}}
+
+    /* ── PAGINATION ── */
+    .pagination{display:flex;align-items:center;justify-content:center;gap:11px;margin-top:16px;}
+    .page-info{font-family:'Press Start 2P',monospace;font-size:0.59rem;color:var(--muted);}
+
+    /* ── SYNC INDICATOR ── */
+    .sync-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);
+      margin-right:6px;animation:pulse 2s infinite;}
+    @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+
+    /* ── SCROLL TOP ── */
+    .scroll-top{position:fixed;bottom:18px;right:18px;background:var(--red);color:#fff;
+      border:2px solid #ff5533;width:36px;height:36px;font-size:.85rem;cursor:pointer;
+      box-shadow:3px 3px 0 rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;
+      z-index:100;font-family:'Press Start 2P',monospace;transition:transform .1s,box-shadow .1s;}
+    .scroll-top:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 rgba(0,0,0,.7);}
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useMemo, useRef } = React;
+
+// ── GENERATIONS ───────────────────────────────────────────────────────────────
+const GENS = [
+  {id:1,name:'Geração I',  region:'Kanto',   range:[1,151],   color:'#ef4444'},
+  {id:2,name:'Geração II', region:'Johto',   range:[152,251], color:'#f97316'},
+  {id:3,name:'Geração III',region:'Hoenn',   range:[252,386], color:'#eab308'},
+  {id:4,name:'Geração IV', region:'Sinnoh',  range:[387,493], color:'#22c55e'},
+  {id:5,name:'Geração V',  region:'Unova',   range:[494,649], color:'#14b8a6'},
+  {id:6,name:'Geração VI', region:'Kalos',   range:[650,721], color:'#3b82f6'},
+  {id:7,name:'Geração VII',region:'Alola',   range:[722,809], color:'#8b5cf6'},
+  {id:8,name:'Geração VIII',region:'Galar',  range:[810,905], color:'#ec4899'},
+  {id:9,name:'Geração IX', region:'Paldea',  range:[906,1025],color:'#f59e0b'},
+];
+function genOf(dex) { return GENS.find(g => dex >= g.range[0] && dex <= g.range[1]); }
+
+// ── GAMES ─────────────────────────────────────────────────────────────────────
+const GAMES = [
+  {id:'sword', name:'Sword',    fullName:'Pokémon Sword',          icon:'⚔️',
+   color:'#3B82F6', gradient:'linear-gradient(135deg,#1e3a8a,#1e40af)',
+   subtitle:'Galar + Isle of Armor + Crown Tundra',
+   note:'Pokédex completa de Galar + DLCs', homeOk:true,
+   type:'multi', slugs:['galar','isle-of-armor','crown-tundra'],
+   exclusives:new Set([338,574,575,576,627,628,633,634,635,766,776,782,783,784,841,865,874,888])},
+  {id:'arceus',name:'Arceus',   fullName:'Legends: Arceus',        icon:'🌟',
+   color:'#7C3AED', gradient:'linear-gradient(135deg,#3b0764,#4c1d95)',
+   subtitle:'Pokédex de Hisui (242 Pokémon)',
+   note:'Inclui todas as formas Hisuianas', homeOk:true,
+   type:'multi', slugs:['hisui'], exclusives:new Set()},
+  {id:'za',    name:'Z-A',      fullName:'Legends: Z-A',           icon:'⚡',
+   color:'#DC2626', gradient:'linear-gradient(135deg,#7f1d1d,#991b1b)',
+   subtitle:'Pokédex de Lumiose City',
+   note:'Pokédex de Z-A via PokéAPI', homeOk:true,
+   type:'multi', slugs:['legends-za'], exclusives:new Set()},
+  {id:'bdsp',  name:'BDSP',     fullName:'Brilliant Diamond',      icon:'💎',
+   color:'#1D4ED8', gradient:'linear-gradient(135deg,#1e3a8a,#1d4ed8)',
+   subtitle:'Pokédex Nacional — Gerações I–IV',
+   note:'Gerações I–IV via Pokédex Nacional do BDSP', homeOk:true,
+   type:'range', rangeEnd:493,
+   exclusives:new Set([198,246,247,248,408,409,434,435])},
+  {id:'firered',name:'Fire Red', fullName:'Pokémon Fire Red',      icon:'🔥',
+   color:'#EA580C', gradient:'linear-gradient(135deg,#7c2d12,#9a3412)',
+   subtitle:'Pokédex de Kanto (151 Pokémon)',
+   note:'Os 151 Pokémon originais de Kanto', homeOk:false,
+   homeNote:'Fire Red ainda não é compatível com HOME — checklist pronta para quando essa integração chegar.',
+   type:'multi', slugs:['kanto'],
+   exclusives:new Set([23,24,43,44,45,56,57,58,59,123,125])},
+];
+
+// ── MELOETTA DATA ─────────────────────────────────────────────────────────────
+const MEL = [
+  {n:1,  pk:'Lucario',     dex:448, reg:'Paldea',           como:'Evoluir Riolu (amizade de dia) ou North Province',          tar:'Evolução'},
+  {n:2,  pk:'Croagunk',    dex:453, reg:'Paldea',           como:'South Province (Area Five) / West Province (Area Two)',     tar:'Captura'},
+  {n:3,  pk:'Grimer',      dex:88,  reg:'Paldea',           como:'West Province (Area Two) / East Province (Area Two)',       tar:'Captura'},
+  {n:4,  pk:'Muk',         dex:89,  reg:'Paldea',           como:'Evoluir Grimer (Lv 38) ou West Province',                  tar:'Evolução'},
+  {n:5,  pk:'Toxel',       dex:848, reg:'Paldea',           como:'South Province (Area Four)',                                tar:'Captura'},
+  {n:6,  pk:'Magneton',    dex:82,  reg:'Paldea',           como:'Evoluir Magnemite (Lv 30) ou Glaseado Mountain',           tar:'Evolução'},
+  {n:7,  pk:'Altaria',     dex:334, reg:'Paldea',           como:'Evoluir Swablu (Lv 35) ou West Province',                  tar:'Evolução'},
+  {n:8,  pk:'Stunky',      dex:434, reg:'Paldea',           como:'Exclusivo Scarlet (Troca ou Union Circle)',                 tar:'Exclusivo'},
+  {n:9,  pk:'Skuntank',    dex:435, reg:'Paldea',           como:'Exclusivo Scarlet (Evoluir Stunky)',                        tar:'Exclusivo'},
+  {n:10, pk:'Zoroark',     dex:571, reg:'Paldea',           como:'Evoluir Zorua (Lv 30) ou West Province / Tagtree Thicket', tar:'Evolução'},
+  {n:11, pk:'Gothita',     dex:574, reg:'Paldea',           como:'East Province (Area Three)',                                tar:'Captura'},
+  {n:12, pk:'Gothorita',   dex:575, reg:'Paldea',           como:'Evoluir Gothita (Lv 32) ou South Province (Area Six)',     tar:'Evolução'},
+  {n:13, pk:'Sinistea',    dex:854, reg:'Paldea',           como:'South Province (Area Six) / East Province (Area Three)',   tar:'Captura'},
+  {n:14, pk:'Cacnea',      dex:331, reg:'Paldea',           como:'Asado Desert',                                             tar:'Captura'},
+  {n:15, pk:'Cacturne',    dex:332, reg:'Paldea',           como:'Evoluir Cacnea (Lv 32) ou Asado Desert',                  tar:'Evolução'},
+  {n:16, pk:'Pineco',      dex:204, reg:'Paldea',           como:'East Province (Area One e Two)',                           tar:'Captura'},
+  {n:17, pk:'Krokorok',    dex:552, reg:'Paldea',           como:'Evoluir Sandile (Lv 29) ou Asado Desert',                  tar:'Evolução'},
+  {n:18, pk:'Hippopotas',  dex:449, reg:'Paldea',           como:'Asado Desert',                                             tar:'Captura'},
+  {n:19, pk:'Hippowdon',   dex:450, reg:'Paldea',           como:'Evoluir Hippopotas (Lv 34) ou Asado Desert',               tar:'Evolução'},
+  {n:20, pk:'Hatenna',     dex:856, reg:'Paldea',           como:'South Province (Area Four)',                                tar:'Captura'},
+  {n:21, pk:'Hattrem',     dex:857, reg:'Paldea',           como:'Evoluir Hatenna (Lv 32) ou Tagtree Thicket',              tar:'Evolução'},
+  {n:22, pk:'Noivern',     dex:715, reg:'Paldea',           como:'Evoluir Noibat (Lv 48) ou North Province',                tar:'Evolução'},
+  {n:23, pk:'Drakloak',    dex:886, reg:'Paldea',           como:'Evoluir Dreepy (Lv 50) ou North Province / Casseroya Lake',tar:'Evolução'},
+  {n:24, pk:'Oranguru',    dex:765, reg:'Paldea',           como:'Exclusivo Scarlet (Troca ou Union Circle)',                 tar:'Exclusivo'},
+  {n:25, pk:'Komala',      dex:775, reg:'Paldea',           como:'East Province (Area One e Two)',                           tar:'Captura'},
+  {n:26, pk:'Tyranitar',   dex:248, reg:'Paldea',           como:'Exclusivo Scarlet (Troca ou Union Circle)',                 tar:'Exclusivo'},
+  {n:27, pk:'Stonjourner', dex:874, reg:'Paldea',           como:'Exclusivo Scarlet (Troca ou Union Circle)',                 tar:'Exclusivo'},
+  {n:28, pk:'Palossand',   dex:770, reg:'Paldea',           como:'Evoluir Sandygast (Lv 42) ou Asado Desert e Praias',      tar:'Evolução'},
+  {n:29, pk:'Slowking',    dex:199, reg:'Paldea',           como:"Trocar Slowpoke segurando King's Rock",                    tar:'Troca'},
+  {n:30, pk:'Shellos',     dex:422, reg:'Paldea',           como:'South Province (Area Five) / West Province (Area Two)',   tar:'Captura'},
+  {n:31, pk:'Qwilfish',    dex:211, reg:'Paldea',           como:'North Paldean Sea / West Paldean Sea',                    tar:'Captura'},
+  {n:32, pk:'Skrelp',      dex:690, reg:'Paldea',           como:'Exclusivo Scarlet (Troca ou Union Circle)',                tar:'Exclusivo'},
+  {n:33, pk:'Dragalge',    dex:691, reg:'Paldea',           como:'Exclusivo Scarlet (Evoluir Skrelp)',                       tar:'Exclusivo'},
+  {n:34, pk:'Toxapex',     dex:748, reg:'Paldea',           como:'Evoluir Mareanie (Lv 38) ou East Paldean Sea',            tar:'Evolução'},
+  {n:35, pk:'Cryogonal',   dex:615, reg:'Paldea',           como:'Glaseado Mountain',                                        tar:'Captura'},
+  {n:36, pk:'Bergmite',    dex:712, reg:'Paldea',           como:'Glaseado Mountain',                                        tar:'Captura'},
+  {n:37, pk:'Deino',       dex:633, reg:'Paldea',           como:'Exclusivo Scarlet (Troca ou Union Circle)',                tar:'Exclusivo'},
+  {n:38, pk:'Zweilous',    dex:634, reg:'Paldea',           como:'Exclusivo Scarlet (Evoluir Deino)',                        tar:'Exclusivo'},
+  {n:39, pk:'Hydreigon',   dex:635, reg:'Paldea',           como:'Exclusivo Scarlet (Evoluir Zweilous)',                     tar:'Exclusivo'},
+  {n:40, pk:'Yanmega',     dex:469, reg:'Kitakami (DLC 1)', como:'Evoluir Yanma (nível sabendo Ancient Power)',              tar:'Evolução'},
+  {n:41, pk:'Mightyena',   dex:262, reg:'Kitakami (DLC 1)', como:'Evoluir Poochyena (Lv 18) ou Kitakami Road',              tar:'Evolução'},
+  {n:42, pk:'Illumise',    dex:314, reg:'Kitakami (DLC 1)', como:'Mossfell Confluence / Wistful Fields',                    tar:'Captura'},
+  {n:43, pk:'Crawdaunt',   dex:342, reg:'Kitakami (DLC 1)', como:'Evoluir Corphish (Lv 30) ou Fellhorn Gorge',              tar:'Evolução'},
+  {n:44, pk:'Victreebel',  dex:71,  reg:'Kitakami (DLC 1)', como:'Evoluir Weepinbell com Leaf Stone',                       tar:'Evolução'},
+  {n:45, pk:'Piloswine',   dex:221, reg:'Kitakami (DLC 1)', como:'Evoluir Swinub (Lv 33) ou Crystal Pool',                 tar:'Evolução'},
+  {n:46, pk:'Trevenant',   dex:709, reg:'Kitakami (DLC 1)', como:'Trocar Phantump',                                         tar:'Troca'},
+  {n:47, pk:'Geodude',     dex:74,  reg:'Kitakami (DLC 1)', como:'Paradise Barrens',                                        tar:'Captura'},
+  {n:48, pk:'Golem',       dex:76,  reg:'Kitakami (DLC 1)', como:'Trocar Graveler',                                         tar:'Troca'},
+  {n:49, pk:'Conkeldurr',  dex:534, reg:'Kitakami (DLC 1)', como:'Trocar Gurdurr',                                          tar:'Troca'},
+  {n:50, pk:'Probopass',   dex:476, reg:'Kitakami (DLC 1)', como:'Evoluir Nosepass com Thunder Stone',                      tar:'Evolução'},
+  {n:51, pk:'Sandshrew',   dex:27,  reg:'Kitakami (DLC 1)', como:'Paradise Barrens',                                        tar:'Captura'},
+  {n:52, pk:'Gligar',      dex:207, reg:'Kitakami (DLC 1)', como:'Exclusivo Scarlet (Troca)',                               tar:'Exclusivo'},
+  {n:53, pk:'Gliscor',     dex:472, reg:'Kitakami (DLC 1)', como:'Exclusivo Scarlet (Evoluir Gligar com Razor Fang noite)', tar:'Exclusivo'},
+  {n:54, pk:'Weezing',     dex:110, reg:'Kitakami (DLC 1)', como:'Evoluir Koffing (Lv 35)',                                 tar:'Evolução'},
+  {n:55, pk:'Duskull',     dex:355, reg:'Kitakami (DLC 1)', como:'Timeless Woods (Noite)',                                  tar:'Captura'},
+  {n:56, pk:'Dusclops',    dex:356, reg:'Kitakami (DLC 1)', como:'Evoluir Duskull (Lv 37)',                                 tar:'Evolução'},
+  {n:57, pk:'Litwick',     dex:607, reg:'Kitakami (DLC 1)', como:'Crystal Pool / Timeless Woods (Noite)',                   tar:'Captura'},
+  {n:58, pk:'Cleffa',      dex:173, reg:'Kitakami (DLC 1)', como:'Chocar Ovo ou capturar em Kitakami',                     tar:'Ovo'},
+  {n:59, pk:'Clefable',    dex:36,  reg:'Kitakami (DLC 1)', como:'Evoluir Clefairy com Moon Stone',                        tar:'Evolução'},
+  {n:60, pk:'Feebas',      dex:349, reg:'Kitakami (DLC 1)', como:'Crystal Pool (Caverna)',                                  tar:'Captura'},
+  {n:61, pk:'Milotic',     dex:350, reg:'Kitakami (DLC 1)', como:'Trocar Feebas segurando Prism Scale',                    tar:'Troca'},
+  {n:62, pk:'Eelektrik',   dex:603, reg:'Kitakami (DLC 1)', como:'Evoluir Tynamo (Lv 39)',                                 tar:'Evolução'},
+  {n:63, pk:'Cramorant',   dex:845, reg:'Kitakami (DLC 1)', como:'Exclusivo Scarlet (Troca)',                               tar:'Exclusivo'},
+  {n:64, pk:'Rhyperior',   dex:464, reg:'Blueberry (DLC 2)',como:'Trocar Rhydon segurando Protector',                      tar:'Troca'},
+  {n:65, pk:'Magmortar',   dex:467, reg:'Blueberry (DLC 2)',como:'Trocar Magmar segurando Magmarizer',                     tar:'Troca'},
+  {n:66, pk:'Kingdra',     dex:230, reg:'Blueberry (DLC 2)',como:'Trocar Seadra segurando Dragon Scale',                   tar:'Troca'},
+  {n:67, pk:'Alolan Diglett',   dex:10098,reg:'Blueberry (DLC 2)',como:'Coastal Biome',                                   tar:'Captura'},
+  {n:68, pk:'Alolan Dugtrio',   dex:10099,reg:'Blueberry (DLC 2)',como:'Evoluir Alolan Diglett (Lv 26) ou Coastal Biome', tar:'Evolução'},
+  {n:69, pk:'Hitmonchan',  dex:107, reg:'Blueberry (DLC 2)',como:'Evoluir Tyrogue (Defense > Attack)',                     tar:'Evolução'},
+  {n:70, pk:'Alolan Graveler',  dex:10103,reg:'Blueberry (DLC 2)',como:'Evoluir Alolan Geodude (Lv 25) ou Canyon Biome',  tar:'Evolução'},
+  {n:71, pk:'Alolan Golem',     dex:10104,reg:'Blueberry (DLC 2)',como:'Trocar Alolan Graveler',                           tar:'Troca'},
+  {n:72, pk:'Cranidos',    dex:408, reg:'Blueberry (DLC 2)',como:'Exclusivo Scarlet (Troca)',                               tar:'Exclusivo'},
+  {n:73, pk:'Rampardos',   dex:409, reg:'Blueberry (DLC 2)',como:'Exclusivo Scarlet (Evoluir Cranidos)',                   tar:'Exclusivo'},
+  {n:74, pk:'Shieldon',    dex:410, reg:'Blueberry (DLC 2)',como:'Canyon Biome',                                           tar:'Captura'},
+  {n:75, pk:'Metagross',   dex:376, reg:'Blueberry (DLC 2)',como:'Evoluir Metang (Lv 45)',                                 tar:'Evolução'},
+  {n:76, pk:'Alolan Sandslash', dex:10095,reg:'Blueberry (DLC 2)',como:'Evoluir Alolan Sandshrew com Ice Stone',           tar:'Evolução'},
+  {n:77, pk:'Alolan Ninetales',dex:10097,reg:'Blueberry (DLC 2)',como:'Evoluir Alolan Vulpix com Ice Stone (Scarlet)',    tar:'Exclusivo'},
+  {n:78, pk:'Bulbasaur',   dex:1,   reg:'Blueberry (DLC 2)',como:'Coastal Biome (Requer Upgrade BP)',                      tar:'Upgrade BP'},
+  {n:79, pk:'Ivysaur',     dex:2,   reg:'Blueberry (DLC 2)',como:'Evoluir Bulbasaur (Lv 16)',                              tar:'Evolução'},
+  {n:80, pk:'Venusaur',    dex:3,   reg:'Blueberry (DLC 2)',como:'Evoluir Ivysaur (Lv 32)',                                tar:'Evolução'},
+  {n:81, pk:'Squirtle',    dex:7,   reg:'Blueberry (DLC 2)',como:'Canyon Biome (Requer Upgrade BP)',                       tar:'Upgrade BP'},
+  {n:82, pk:'Wartortle',   dex:8,   reg:'Blueberry (DLC 2)',como:'Evoluir Squirtle (Lv 16)',                               tar:'Evolução'},
+  {n:83, pk:'Blastoise',   dex:9,   reg:'Blueberry (DLC 2)',como:'Evoluir Wartortle (Lv 36)',                              tar:'Evolução'},
+  {n:84, pk:'Chikorita',   dex:152, reg:'Blueberry (DLC 2)',como:'Coastal Biome (Requer Upgrade BP)',                      tar:'Upgrade BP'},
+  {n:85, pk:'Bayleef',     dex:153, reg:'Blueberry (DLC 2)',como:'Evoluir Chikorita (Lv 16)',                              tar:'Evolução'},
+  {n:86, pk:'Meganium',    dex:154, reg:'Blueberry (DLC 2)',como:'Evoluir Bayleef (Lv 32)',                                tar:'Evolução'},
+  {n:87, pk:'Cyndaquil',   dex:155, reg:'Blueberry (DLC 2)',como:'Savanna Biome (Requer Upgrade BP)',                      tar:'Upgrade BP'},
+  {n:88, pk:'Quilava',     dex:156, reg:'Blueberry (DLC 2)',como:'Evoluir Cyndaquil (Lv 14)',                              tar:'Evolução'},
+  {n:89, pk:'Typhlosion',  dex:157, reg:'Blueberry (DLC 2)',como:'Evoluir Quilava (Lv 36)',                                tar:'Evolução'},
+  {n:90, pk:'Totodile',    dex:158, reg:'Blueberry (DLC 2)',como:'Savanna Biome (Requer Upgrade BP)',                      tar:'Upgrade BP'},
+  {n:91, pk:'Croconaw',    dex:159, reg:'Blueberry (DLC 2)',como:'Evoluir Totodile (Lv 18)',                               tar:'Evolução'},
+  {n:92, pk:'Feraligatr',  dex:160, reg:'Blueberry (DLC 2)',como:'Evoluir Croconaw (Lv 30)',                               tar:'Evolução'},
+  {n:93, pk:'Treecko',     dex:252, reg:'Blueberry (DLC 2)',como:'Canyon Biome (Requer Upgrade BP)',                       tar:'Upgrade BP'},
+  {n:94, pk:'Grovyle',     dex:253, reg:'Blueberry (DLC 2)',como:'Evoluir Treecko (Lv 16)',                                tar:'Evolução'},
+  {n:95, pk:'Sceptile',    dex:254, reg:'Blueberry (DLC 2)',como:'Evoluir Grovyle (Lv 36)',                                tar:'Evolução'},
+  {n:96, pk:'Turtwig',     dex:387, reg:'Blueberry (DLC 2)',como:'Canyon Biome (Requer Upgrade BP)',                       tar:'Upgrade BP'},
+  {n:97, pk:'Grotle',      dex:388, reg:'Blueberry (DLC 2)',como:'Evoluir Turtwig (Lv 18)',                                tar:'Evolução'},
+  {n:98, pk:'Torterra',    dex:389, reg:'Blueberry (DLC 2)',como:'Evoluir Grotle (Lv 32)',                                 tar:'Evolução'},
+  {n:99, pk:'Chimchar',    dex:390, reg:'Blueberry (DLC 2)',como:'Polar Biome (Requer Upgrade BP)',                        tar:'Upgrade BP'},
+  {n:100,pk:'Monferno',    dex:391, reg:'Blueberry (DLC 2)',como:'Evoluir Chimchar (Lv 14)',                               tar:'Evolução'},
+  {n:101,pk:'Infernape',   dex:392, reg:'Blueberry (DLC 2)',como:'Evoluir Monferno (Lv 36)',                               tar:'Evolução'},
+  {n:102,pk:'Piplup',      dex:393, reg:'Blueberry (DLC 2)',como:'Polar Biome (Requer Upgrade BP)',                        tar:'Upgrade BP'},
+  {n:103,pk:'Prinplup',    dex:394, reg:'Blueberry (DLC 2)',como:'Evoluir Piplup (Lv 16)',                                 tar:'Evolução'},
+  {n:104,pk:'Empoleon',    dex:395, reg:'Blueberry (DLC 2)',como:'Evoluir Prinplup (Lv 36)',                               tar:'Evolução'},
+  {n:105,pk:'Snivy',       dex:495, reg:'Blueberry (DLC 2)',como:'Savanna Biome (Requer Upgrade BP)',                      tar:'Upgrade BP'},
+  {n:106,pk:'Servine',     dex:496, reg:'Blueberry (DLC 2)',como:'Evoluir Snivy (Lv 17)',                                  tar:'Evolução'},
+  {n:107,pk:'Serperior',   dex:497, reg:'Blueberry (DLC 2)',como:'Evoluir Servine (Lv 36)',                                tar:'Evolução'},
+  {n:108,pk:'Tepig',       dex:498, reg:'Blueberry (DLC 2)',como:'Canyon Biome (Requer Upgrade BP)',                       tar:'Upgrade BP'},
+  {n:109,pk:'Pignite',     dex:499, reg:'Blueberry (DLC 2)',como:'Evoluir Tepig (Lv 17)',                                  tar:'Evolução'},
+  {n:110,pk:'Emboar',      dex:500, reg:'Blueberry (DLC 2)',como:'Evoluir Pignite (Lv 36)',                                tar:'Evolução'},
+  {n:111,pk:'Chespin',     dex:650, reg:'Blueberry (DLC 2)',como:'Canyon Biome (Requer Upgrade BP)',                       tar:'Upgrade BP'},
+  {n:112,pk:'Quilladin',   dex:651, reg:'Blueberry (DLC 2)',como:'Evoluir Chespin (Lv 16)',                                tar:'Evolução'},
+  {n:113,pk:'Chesnaught',  dex:652, reg:'Blueberry (DLC 2)',como:'Evoluir Quilladin (Lv 36)',                              tar:'Evolução'},
+  {n:114,pk:'Fennekin',    dex:653, reg:'Blueberry (DLC 2)',como:'Savanna Biome (Requer Upgrade BP)',                      tar:'Upgrade BP'},
+  {n:115,pk:'Braixen',     dex:654, reg:'Blueberry (DLC 2)',como:'Evoluir Fennekin (Lv 16)',                               tar:'Evolução'},
+  {n:116,pk:'Delphox',     dex:655, reg:'Blueberry (DLC 2)',como:'Evoluir Braixen (Lv 36)',                                tar:'Evolução'},
+  {n:117,pk:'Froakie',     dex:656, reg:'Blueberry (DLC 2)',como:'Coastal Biome (Requer Upgrade BP)',                      tar:'Upgrade BP'},
+  {n:118,pk:'Frogadier',   dex:657, reg:'Blueberry (DLC 2)',como:'Evoluir Froakie (Lv 16)',                                tar:'Evolução'},
+  {n:119,pk:'Greninja',    dex:658, reg:'Blueberry (DLC 2)',como:'Evoluir Frogadier (Lv 36)',                              tar:'Evolução'},
+  {n:120,pk:'Litten',      dex:725, reg:'Blueberry (DLC 2)',como:'Canyon Biome (Requer Upgrade BP)',                       tar:'Upgrade BP'},
+  {n:121,pk:'Torracat',    dex:726, reg:'Blueberry (DLC 2)',como:'Evoluir Litten (Lv 17)',                                 tar:'Evolução'},
+  {n:122,pk:'Incineroar',  dex:727, reg:'Blueberry (DLC 2)',como:'Evoluir Torracat (Lv 34)',                               tar:'Evolução'},
+  {n:123,pk:'Popplio',     dex:728, reg:'Blueberry (DLC 2)',como:'Coastal Biome (Requer Upgrade BP)',                      tar:'Upgrade BP'},
+  {n:124,pk:'Brionne',     dex:729, reg:'Blueberry (DLC 2)',como:'Evoluir Popplio (Lv 17)',                                tar:'Evolução'},
+  {n:125,pk:'Primarina',   dex:730, reg:'Blueberry (DLC 2)',como:'Evoluir Brionne (Lv 34)',                                tar:'Evolução'},
+  {n:126,pk:'Grookey',     dex:810, reg:'Blueberry (DLC 2)',como:'Coastal Biome (Requer Upgrade BP)',                      tar:'Upgrade BP'},
+  {n:127,pk:'Thwackey',    dex:811, reg:'Blueberry (DLC 2)',como:'Evoluir Grookey (Lv 16)',                                tar:'Evolução'},
+  {n:128,pk:'Rillaboom',   dex:812, reg:'Blueberry (DLC 2)',como:'Evoluir Thwackey (Lv 35)',                               tar:'Evolução'},
+  {n:129,pk:'Scorbunny',   dex:813, reg:'Blueberry (DLC 2)',como:'Polar Biome (Requer Upgrade BP)',                        tar:'Upgrade BP'},
+  {n:130,pk:'Raboot',      dex:814, reg:'Blueberry (DLC 2)',como:'Evoluir Scorbunny (Lv 16)',                              tar:'Evolução'},
+  {n:131,pk:'Cinderace',   dex:815, reg:'Blueberry (DLC 2)',como:'Evoluir Raboot (Lv 35)',                                 tar:'Evolução'},
+  {n:132,pk:'Drizzile',    dex:817, reg:'Blueberry (DLC 2)',como:'Evoluir Sobble (Lv 16) — Sobble no Savanna Biome (Upgrade BP)',tar:'Upgrade BP'},
+  {n:133,pk:'Torchic',     dex:255, reg:'Blueberry (DLC 2)',como:'Polar Biome (Requer Upgrade BP)',                        tar:'Upgrade BP'},
+];
+
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+const SN = {'nidoran-f':'Nidoran♀','nidoran-m':'Nidoran♂','mr-mime':'Mr. Mime',
+  'farfetchd':"Farfetch'd",'ho-oh':'Ho-Oh','mime-jr':'Mime Jr.','porygon-z':'Porygon-Z',
+  'mr-rime':'Mr. Rime','sirfetchd':"Sirfetch'd",'type-null':'Type: Null',
+  'jangmo-o':'Jangmo-o','hakamo-o':'Hakamo-o','kommo-o':'Kommo-o',
+  'tapu-koko':'Tapu Koko','tapu-lele':'Tapu Lele','tapu-bulu':'Tapu Bulu','tapu-fini':'Tapu Fini',
+  'chi-yu':'Chi-Yu','chien-pao':'Chien-Pao','ting-lu':'Ting-Lu','wo-chien':'Wo-Chien',
+  'great-tusk':'Great Tusk','scream-tail':'Scream Tail','brute-bonnet':'Brute Bonnet',
+  'flutter-mane':'Flutter Mane','slither-wing':'Slither Wing','sandy-shocks':'Sandy Shocks',
+  'iron-treads':'Iron Treads','iron-bundle':'Iron Bundle','iron-hands':'Iron Hands',
+  'iron-jugulis':'Iron Jugulis','iron-moth':'Iron Moth','iron-thorns':'Iron Thorns',
+  'roaring-moon':'Roaring Moon','iron-valiant':'Iron Valiant','walking-wake':'Walking Wake',
+  'iron-leaves':'Iron Leaves','gouging-fire':'Gouging Fire','raging-bolt':'Raging Bolt',
+  'iron-boulder':'Iron Boulder','iron-crown':'Iron Crown',
+};
+function fmt(s){return SN[s]||(s.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join(' '));}
+function spr(dex){return`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${dex}.png`;}
+function dedup(a){const s=new Set();return a.filter(p=>{if(s.has(p.dex))return false;s.add(p.dex);return true;}).sort((a,b)=>a.dex-b.dex);}
+
+// ── CACHE ─────────────────────────────────────────────────────────────────────
+function cGet(k){try{const r=localStorage.getItem(k);if(!r)return null;const{data,ts}=JSON.parse(r);return Date.now()-ts<7*86400000?data:null;}catch{return null;}}
+function cSet(k,d){try{localStorage.setItem(k,JSON.stringify({data:d,ts:Date.now()}));}catch{}}
+function cDel(k){localStorage.removeItem(k);}
+
+// ── API ───────────────────────────────────────────────────────────────────────
+async function fetchSlug(slug){
+  const r=await fetch(`https://pokeapi.co/api/v2/pokedex/${slug}/`);
+  if(!r.ok)throw new Error(slug+' not found');
+  const d=await r.json();
+  return d.pokemon_entries.map(e=>({dex:parseInt(e.pokemon_species.url.split('/').filter(Boolean).pop()),name:fmt(e.pokemon_species.name)}));
+}
+async function fetchRange(n){
+  const r=await fetch(`https://pokeapi.co/api/v2/pokemon-species?limit=${n}&offset=0`);
+  const d=await r.json();
+  return d.results.map((s,i)=>({dex:i+1,name:fmt(s.name)}));
+}
+
+// ── HOME STATUS ───────────────────────────────────────────────────────────────
+const HC=['Não tenho','Tenho','Tenho Shiny ✨','Tenho ambos ✨'];
+const HCLS={'Não tenho':'h-nao','Tenho':'h-tenho','Tenho Shiny ✨':'h-shiny','Tenho ambos ✨':'h-ambos'};
+const HEMO={'Não tenho':'○','Tenho':'✓','Tenho Shiny ✨':'✨','Tenho ambos ✨':'💫'};
+const HDONE=new Set(['Tenho','Tenho Shiny ✨','Tenho ambos ✨']);
+
+// ── GAME STATUS ───────────────────────────────────────────────────────────────
+const GC=['Pendente','Em andamento','Capturado','Transferido HOME','Exclusivo de versão'];
+const GCLS={'Pendente':'g-pend','Em andamento':'g-and','Capturado':'g-cap','Transferido HOME':'g-tra','Exclusivo de versão':'g-exc'};
+const GEMO={'Pendente':'○','Em andamento':'…','Capturado':'✓','Transferido HOME':'🏠','Exclusivo de versão':'★'};
+const GDONE=new Set(['Capturado','Transferido HOME']);
+
+// ── SPRITES ───────────────────────────────────────────────────────────────────
+function SprWithBadge({dex,name,badgeType}){
+  // badgeType: null | 'cap' | 'shiny' | 'ambos' | 'tra'
+  const[e,sE]=useState(false);
+  const icons={cap:'✓',shiny:'✨',ambos:'💫',tra:'🏠'};
+  return(
+    <span className="spr-wrap">
+      {e?<span title={name} style={{fontSize:'1.1rem',color:'var(--muted)',lineHeight:'36px'}}>?</span>
+        :<img src={spr(dex)} alt={name} onError={()=>sE(true)} loading="lazy"/>}
+      {badgeType&&<span className={`spr-badge sb-${badgeType}`}>{icons[badgeType]}</span>}
+    </span>
+  );
+}
+
+// ── QUICK CAPTURE BUTTON ──────────────────────────────────────────────────────
+// One-click toggle: captures or un-captures without cycling through all states.
+// cls: '' | 'qc-cap' | 'qc-shiny' | 'qc-ambos' | 'qc-tra' | 'qc-and'
+function QuickCapBtn({cls,icon,onClick,title}){
+  return(
+    <button className={`qcap-btn ${cls}`} onClick={onClick} title={title}>
+      {icon}
+    </button>
+  );
+}
+
+// ── HOME SECTION ──────────────────────────────────────────────────────────────
+const PAGE=80;
+function HomeSection({homeStatus,setHomeStatus}){
+  const[allPkm,setAll]=useState(null);
+  const[loading,setLoading]=useState(true);
+  const[error,setError]=useState(null);
+  const[search,setSearch]=useState('');
+  const[fStatus,setFS]=useState('Todos');
+  const[fGen,setFG]=useState(0);
+  const[sortK,setSK]=useState('dex');
+  const[sortD,setSD]=useState('asc');
+  const[page,setPage]=useState(0);
+  const[cv,setCv]=useState(0);
+
+  useEffect(()=>{
+    setLoading(true);setError(null);
+    const cached=cGet('pkm_home_all');
+    if(cached){setAll(cached);setLoading(false);return;}
+    fetchRange(1025).then(d=>{cSet('pkm_home_all',d);setAll(d);}).catch(e=>setError(e.message)).finally(()=>setLoading(false));
+  },[cv]);
+
+  function cycle(dex){
+    const cur=homeStatus[dex]||'Não tenho';
+    const next=HC[(HC.indexOf(cur)+1)%HC.length];
+    setHomeStatus(prev=>{const n={...prev};if(next==='Não tenho')delete n[dex];else n[dex]=next;return n;});
+  }
+  // Quick toggle: Não tenho ↔ Tenho (skip shiny/ambos)
+  function quickToggle(dex){
+    const cur=homeStatus[dex]||'Não tenho';
+    const isDone=HDONE.has(cur);
+    if(isDone){setHomeStatus(prev=>{const n={...prev};delete n[dex];return n;});}
+    else{setHomeStatus(prev=>({...prev,[dex]:'Tenho'}));}
+  }
+
+  const stats=useMemo(()=>{
+    if(!allPkm)return{total:0,have:0,shiny:0,both:0,miss:0};
+    const total=allPkm.length;
+    const have=allPkm.filter(p=>homeStatus[p.dex]==='Tenho').length;
+    const shiny=allPkm.filter(p=>homeStatus[p.dex]==='Tenho Shiny ✨').length;
+    const both=allPkm.filter(p=>homeStatus[p.dex]==='Tenho ambos ✨').length;
+    const miss=total-have-shiny-both;
+    return{total,have,shiny,both,miss,pct:(have+shiny+both)/total};
+  },[allPkm,homeStatus]);
+
+  const genStats=useMemo(()=>GENS.map(g=>{
+    const[lo,hi]=g.range;
+    const total=hi-lo+1;
+    const have=Object.entries(homeStatus).filter(([d,s])=>+d>=lo&&+d<=hi&&HDONE.has(s)).length;
+    return{...g,total,have,pct:have/total};
+  }),[homeStatus]);
+
+  const filtered=useMemo(()=>{
+    if(!allPkm)return[];
+    let list=allPkm.filter(p=>{
+      const st=homeStatus[p.dex]||'Não tenho';
+      if(fStatus!=='Todos'&&st!==fStatus)return false;
+      if(fGen&&!(p.dex>=GENS[fGen-1].range[0]&&p.dex<=GENS[fGen-1].range[1]))return false;
+      if(search&&!p.name.toLowerCase().includes(search.toLowerCase()))return false;
+      return true;
+    });
+    list=[...list].sort((a,b)=>{
+      let v=0;
+      if(sortK==='dex')v=a.dex-b.dex;
+      else if(sortK==='name')v=a.name.localeCompare(b.name);
+      else{const ia=HC.indexOf(homeStatus[a.dex]||'Não tenho');const ib=HC.indexOf(homeStatus[b.dex]||'Não tenho');v=ia-ib;}
+      return sortD==='asc'?v:-v;
+    });
+    return list;
+  },[allPkm,homeStatus,search,fStatus,fGen,sortK,sortD]);
+
+  const pc=Math.ceil(filtered.length/PAGE);
+  const sl=filtered.slice(page*PAGE,(page+1)*PAGE);
+
+  function si(k){if(sortK!==k)return' ↕';return sortD==='asc'?' ↑':' ↓';}
+  function ts(k){if(sortK===k)setSD(d=>d==='asc'?'desc':'asc');else{setSK(k);setSD('asc');}}
+
+  if(loading)return<div className="center-state"><div className="spinner"/><div>Carregando Pokédex Nacional…</div><div style={{fontSize:'0.78rem',color:'var(--muted)',marginTop:5}}>Buscando todos os 1025 Pokémon via PokéAPI</div></div>;
+  if(error)return<div className="center-state"><div style={{fontSize:'2rem',marginBottom:10}}>⚠️</div><div>{error}</div><button className="btn" style={{marginTop:12}} onClick={()=>{cDel('pkm_home_all');setCv(v=>v+1);}}>↺ Tentar novamente</button></div>;
+
+  return(
+    <div className="main">
+      {/* Stats */}
+      <div className="stats-row">
+        <div className="stat-card"><div className="val" style={{color:'#818cf8'}}>{stats.total}</div><div className="lbl">Total</div></div>
+        <div className="stat-card"><div className="val" style={{color:'#34d399'}}>{stats.have}</div><div className="lbl">Tenho</div></div>
+        <div className="stat-card"><div className="val" style={{color:'#c084fc'}}>{stats.shiny}</div><div className="lbl">Shiny ✨</div></div>
+        <div className="stat-card"><div className="val" style={{color:'#fbbf24'}}>{stats.both}</div><div className="lbl">Ambos 💫</div></div>
+        <div className="stat-card"><div className="val" style={{color:'#f87171'}}>{stats.miss}</div><div className="lbl">Faltam</div></div>
+        <div className="stat-card"><div className="val" style={{color:'#34d399'}}>{stats.total?((stats.pct||0)*100).toFixed(1)+'%':'—'}</div><div className="lbl">Completo</div></div>
+      </div>
+
+      {/* Global bar */}
+      <div className="prog-wrap">
+        <div className="prog-row"><span>Progresso do Pokédex no HOME</span><span style={{fontWeight:700,color:'#34d399'}}>{stats.have+stats.shiny+stats.both}/{stats.total}</span></div>
+        <div className="bar-bg"><div className="bar-fill" style={{width:`${(stats.pct||0)*100}%`,background:'linear-gradient(90deg,#34d399,#c084fc,#fbbf24)'}}/></div>
+      </div>
+
+      {/* Gen grid */}
+      <div className="gen-grid">
+        {genStats.map(g=>(
+          <div key={g.id} className={`gen-card${fGen===g.id?' active-filter':''}`}
+               style={{'--accent-color':g.color}} onClick={()=>{setFG(f=>f===g.id?0:g.id);setPage(0);}}>
+            <div className="gc-head">
+              <div>
+                <div className="gc-name" style={{color:g.color}}>{g.name}</div>
+                <div className="gc-region">{g.region} · {g.total} Pokémon</div>
+              </div>
+              <div className="gc-pct" style={{color:g.color}}>{(g.pct*100).toFixed(0)}%</div>
+            </div>
+            <div className="gen-mini-bar"><div className="gen-mini-fill" style={{width:`${g.pct*100}%`,background:g.color}}/></div>
+            <div style={{fontSize:'0.7rem',color:'var(--muted)',marginTop:4}}>{g.have}/{g.total} obtidos</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Filters */}
+      <div className="filters-bar">
+        <span className="fl">Buscar</span>
+        <input type="text" placeholder="Nome do Pokémon…" value={search} onChange={e=>{setSearch(e.target.value);setPage(0);}}/>
+        <span className="fl">Status</span>
+        <select value={fStatus} onChange={e=>{setFS(e.target.value);setPage(0);}}>
+          <option>Todos</option>{HC.map(s=><option key={s}>{s}</option>)}
+        </select>
+        <span className="fl">Ordenar</span>
+        {[['dex','Nº Dex'],['name','Nome'],['status','Status']].map(([k,l])=>(
+          <button key={k} className={`sort-btn${sortK===k?' active':''}`} onClick={()=>ts(k)}>{l}{si(k)}</button>
+        ))}
+        <button className="btn btn-cache" onClick={()=>{cDel('pkm_home_all');setCv(v=>v+1);}}>↺ Atualizar lista</button>
+        <span className="result-count">{filtered.length} de {stats.total}</span>
+      </div>
+
+      {/* Table */}
+      <div className="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>#</th>
+            <th style={{textAlign:'center'}}>✓</th>
+            <th>Sprite</th>
+            <th onClick={()=>ts('name')}>Pokémon{si('name')}</th>
+            <th onClick={()=>ts('dex')}>Dex{si('dex')}</th>
+            <th>Geração</th>
+            <th onClick={()=>ts('status')}>Status (cicla){si('status')}</th>
+          </tr></thead>
+          <tbody>
+            {sl.length===0?<tr><td colSpan={7} style={{textAlign:'center',padding:36,color:'var(--muted)'}}>Nenhum Pokémon encontrado.</td></tr>
+            :sl.map((p,i)=>{
+              const st=homeStatus[p.dex]||'Não tenho';
+              const g=genOf(p.dex);
+              const rc=st==='Tenho'?'row-tenho':st==='Tenho Shiny ✨'?'row-shiny':st==='Tenho ambos ✨'?'row-ambos':'';
+              const badge=st==='Tenho'?'cap':st==='Tenho Shiny ✨'?'shiny':st==='Tenho ambos ✨'?'ambos':null;
+              const qcls=st==='Tenho'?'qc-cap':st==='Tenho Shiny ✨'?'qc-shiny':st==='Tenho ambos ✨'?'qc-ambos':'';
+              const qico=st==='Tenho'?'✓':st==='Tenho Shiny ✨'?'✨':st==='Tenho ambos ✨'?'💫':'○';
+              const qtip=HDONE.has(st)?'Desmarcar (volta a Não tenho)':'Marcar como Tenho';
+              return<tr key={p.dex} className={rc}>
+                <td className="td-num">{page*PAGE+i+1}</td>
+                <td className="td-qcap"><QuickCapBtn cls={qcls} icon={qico} onClick={()=>quickToggle(p.dex)} title={qtip}/></td>
+                <td className="td-spr"><SprWithBadge dex={p.dex} name={p.name} badgeType={badge}/></td>
+                <td className="td-name">{p.name}</td>
+                <td className="td-dex">#{String(p.dex).padStart(4,'0')}</td>
+                <td className="td-gen"><span style={{color:g?.color,fontSize:'0.72rem'}}>{g?.region}</span></td>
+                <td><button className={`hbadge ${HCLS[st]||'h-nao'}`} onClick={()=>cycle(p.dex)}>{HEMO[st]||'○'} {st}</button></td>
+              </tr>;
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {pc>1&&<div className="pagination">
+        <button className="btn" disabled={page===0} onClick={()=>{setPage(p=>p-1);window.scrollTo({top:0,behavior:'smooth'});}}>← Anterior</button>
+        <span className="page-info">Página {page+1} de {pc}</span>
+        <button className="btn" disabled={page>=pc-1} onClick={()=>{setPage(p=>p+1);window.scrollTo({top:0,behavior:'smooth'});}}>Próxima →</button>
+      </div>}
+      <div style={{height:32}}/>
+    </div>
+  );
+}
+
+// ── OVERVIEW SECTION ──────────────────────────────────────────────────────────
+function OverviewSection({homeStatus,gameStatuses,melStatus}){
+  const homeAll=cGet('pkm_home_all')||[];
+  const homeTotal=homeAll.length||1025;
+  const homeHave=homeAll.filter(p=>HDONE.has(homeStatus[p.dex])).length;
+  const homeShiny=homeAll.filter(p=>homeStatus[p.dex]==='Tenho Shiny ✨'||homeStatus[p.dex]==='Tenho ambos ✨').length;
+
+  const genStats=GENS.map(g=>{
+    const[lo,hi]=g.range;const total=hi-lo+1;
+    const have=Object.entries(homeStatus).filter(([d,s])=>+d>=lo&&+d<=hi&&HDONE.has(s)).length;
+    return{...g,total,have,pct:have/total};
+  });
+
+  const melDone=MEL.filter(p=>melStatus[p.dex]==='Capturado'||melStatus[p.dex]==='Transferido HOME').length;
+
+  return(
+    <div className="main">
+      <div className="stats-row">
+        <div className="stat-card"><div className="val" style={{color:'#34d399'}}>{homeHave}</div><div className="lbl">No HOME</div></div>
+        <div className="stat-card"><div className="val" style={{color:'#c084fc'}}>{homeShiny}</div><div className="lbl">Shinies</div></div>
+        <div className="stat-card"><div className="val" style={{color:'#f87171'}}>{homeTotal-homeHave}</div><div className="lbl">Faltam no HOME</div></div>
+        <div className="stat-card"><div className="val" style={{color:'#fbbf24'}}>{homeTotal?((homeHave/homeTotal)*100).toFixed(1)+'%':'—'}</div><div className="lbl">HOME completo</div></div>
+      </div>
+
+      <div className="prog-wrap">
+        <div className="prog-row"><span>Coleção geral no HOME</span><span style={{fontWeight:700,color:'#34d399'}}>{homeHave}/{homeTotal}</span></div>
+        <div className="bar-bg"><div className="bar-fill" style={{width:`${(homeHave/homeTotal)*100}%`,background:'linear-gradient(90deg,#34d399,#c084fc)'}}/></div>
+      </div>
+
+      {/* HOME por geração */}
+      <div className="ov-card">
+        <h3>HOME — Progresso por Geração</h3>
+        {genStats.map(g=>(
+          <div key={g.id} className="ov-row">
+            <div><div className="ov-name" style={{color:g.color}}>{g.name}</div><div className="ov-sub">{g.region}</div></div>
+            <div className="bar-bg" style={{height:7}}><div className="bar-fill" style={{width:`${g.pct*100}%`,background:g.color,opacity:.85}}/></div>
+            <div className="ov-count">{g.have}/{g.total}</div>
+            <div className="ov-pct" style={{color:g.color}}>{(g.pct*100).toFixed(0)}%</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Jogos */}
+      <div className="ov-card">
+        <h3>Jogos — Progresso de Captura / Transferência</h3>
+        {/* Meloetta */}
+        <div className="ov-row">
+          <div><div className="ov-name" style={{color:'#c084fc'}}>✨ Meloetta Checklist</div><div className="ov-sub">Paldea + Kitakami + Blueberry</div></div>
+          <div className="bar-bg" style={{height:7}}><div className="bar-fill" style={{width:`${(melDone/133)*100}%`,background:'#c084fc',opacity:.85}}/></div>
+          <div className="ov-count">{melDone}/133</div>
+          <div className="ov-pct" style={{color:'#c084fc'}}>{((melDone/133)*100).toFixed(0)}%</div>
+        </div>
+        {GAMES.map(game=>{
+          const cached=cGet('pkm_dex_'+game.id);
+          const gs=gameStatuses[game.id]||{};
+          const total=cached?cached.length:null;
+          const done=cached?cached.filter(p=>GDONE.has(gs[p.dex])).length:0;
+          const tra=cached?cached.filter(p=>gs[p.dex]==='Transferido HOME').length:0;
+          const pct=total?done/total:0;
+          return(
+            <div key={game.id} className="ov-row">
+              <div>
+                <div className="ov-name" style={{color:game.color}}>{game.icon} {game.fullName}</div>
+                <div className="ov-sub">{game.subtitle}{!game.homeOk&&' · ⚠️ HOME indisponível'}</div>
+              </div>
+              {total!=null?(
+                <div className="bar-bg" style={{height:7}}><div className="bar-fill" style={{width:`${pct*100}%`,background:game.color,opacity:.85}}/></div>
+              ):(
+                <div style={{fontSize:'0.7rem',color:'var(--muted)'}}>Abra a aba para carregar</div>
+              )}
+              <div className="ov-count">{total!=null?`${done}/${total}`:'—'}</div>
+              <div className="ov-pct" style={{color:game.color}}>{total!=null?`${(pct*100).toFixed(0)}%`:'—'}</div>
+            </div>
+          );
+        })}
+      </div>
+      <div style={{height:32}}/>
+    </div>
+  );
+}
+
+// ── MELOETTA SECTION ──────────────────────────────────────────────────────────
+const MEL_PROG_KEYS=['Capturado','Transferido HOME'];
+const MTAR_CLS={'Captura':'mel-badge-tar-captura','Evolução':'mel-badge-tar-evolucao','Troca':'mel-badge-tar-troca','Exclusivo':'mel-badge-tar-exclusivo','Upgrade BP':'mel-badge-tar-upgrade','Ovo':'mel-badge-tar-ovo'};
+const MREG_CLS={'Paldea':'mel-badge-reg-paldea'};
+function mRegCls(r){if(r.includes('Kitakami'))return'mel-badge-reg-kitakami';if(r.includes('Blueberry'))return'mel-badge-reg-blueberry';return'mel-badge-reg-paldea';}
+
+function MelоettaSection({melStatus,setMelStatus,onSyncHome}){
+  const[search,setSearch]=useState('');
+  const[fStatus,setFS]=useState('Todos');
+  const[fReg,setFR]=useState('Todos');
+  const[fTar,setFT]=useState('Todos');
+  const[page,setPage]=useState(0);
+
+  const done=MEL.filter(p=>MEL_PROG_KEYS.includes(melStatus[p.dex]||'Pendente')).length;
+  const pend=133-done;
+  const pct=done/133;
+
+  function cycle(dex){
+    const cur=melStatus[dex]||'Pendente';
+    const next=GC[(GC.indexOf(cur)+1)%GC.length];
+    setMelStatus(prev=>{const n={...prev};if(next==='Pendente')delete n[dex];else n[dex]=next;return n;});
+    if(next==='Transferido HOME') onSyncHome(dex);
+  }
+  function quickCap(dex){
+    const cur=melStatus[dex]||'Pendente';
+    if(GDONE.has(cur)){setMelStatus(prev=>{const n={...prev};delete n[dex];return n;});}
+    else{setMelStatus(prev=>({...prev,[dex]:'Capturado'}));}
+  }
+
+  const filtered=useMemo(()=>MEL.filter(p=>{
+    const st=melStatus[p.dex]||'Pendente';
+    if(fStatus!=='Todos'&&st!==fStatus)return false;
+    if(fReg!=='Todos'&&p.reg!==fReg)return false;
+    if(fTar!=='Todos'&&p.tar!==fTar)return false;
+    if(search&&!p.pk.toLowerCase().includes(search.toLowerCase())&&!p.como.toLowerCase().includes(search.toLowerCase()))return false;
+    return true;
+  }),[melStatus,fStatus,fReg,fTar,search]);
+
+  const pc=Math.ceil(filtered.length/PAGE);
+  const sl=filtered.slice(page*PAGE,(page+1)*PAGE);
+
+  const regioes=['Todos','Paldea','Kitakami (DLC 1)','Blueberry (DLC 2)'];
+  const tarefas=['Todos','Captura','Evolução','Troca','Exclusivo','Upgrade BP','Ovo'];
+
+  return(
+    <div className="main">
+      <div className="banner banner-blue">
+        <span className="sync-dot"/>Auto-sync ativo: marcar "Transferido HOME" aqui atualiza automaticamente o status no HOME.
+      </div>
+
+      <div className="stats-row">
+        <div className="stat-card"><div className="val" style={{color:'#818cf8'}}>133</div><div className="lbl">Total</div></div>
+        <div className="stat-card"><div className="val" style={{color:'#34d399'}}>{done}</div><div className="lbl">Concluídos</div></div>
+        <div className="stat-card"><div className="val" style={{color:'#f87171'}}>{pend}</div><div className="lbl">Pendentes</div></div>
+        <div className="stat-card"><div className="val" style={{color:'#fbbf24'}}>{(pct*100).toFixed(1)}%</div><div className="lbl">Progresso</div></div>
+      </div>
+
+      <div className="prog-wrap">
+        <div className="prog-row"><span>Progresso rumo à Meloetta Shiny</span><span style={{fontWeight:700,color:'#c084fc'}}>{done}/133</span></div>
+        <div className="bar-bg"><div className="bar-fill" style={{width:`${pct*100}%`,background:'linear-gradient(90deg,#818cf8,#c084fc,#fbbf24)'}}/></div>
+        <div style={{fontSize:'0.76rem',color:'var(--muted)',textAlign:'center',marginTop:7}}>Faltam <strong style={{color:'#f87171'}}>{pend}</strong> Pokémon ✨</div>
+      </div>
+
+      <div className="bulk-row">
+        <button className="btn" onClick={()=>MEL.forEach(p=>cycle(p.dex))}>✓ Marcar todos Capturado</button>
+        <button className="btn btn-danger" onClick={()=>{if(confirm('Resetar checklist Meloetta?'))MEL.forEach(p=>setMelStatus(prev=>{const n={...prev};delete n[p.dex];return n;}));}}>⟳ Resetar</button>
+      </div>
+
+      <div className="filters-bar">
+        <span className="fl">Buscar</span>
+        <input type="text" placeholder="Nome ou local…" value={search} onChange={e=>{setSearch(e.target.value);setPage(0);}}/>
+        <span className="fl">Status</span>
+        <select value={fStatus} onChange={e=>{setFS(e.target.value);setPage(0);}}>
+          <option>Todos</option>{GC.map(s=><option key={s}>{s}</option>)}
+        </select>
+        <span className="fl">Região</span>
+        <select value={fReg} onChange={e=>{setFR(e.target.value);setPage(0);}}>
+          {regioes.map(r=><option key={r}>{r}</option>)}
+        </select>
+        <span className="fl">Tarefa</span>
+        <select value={fTar} onChange={e=>{setFT(e.target.value);setPage(0);}}>
+          {tarefas.map(t=><option key={t}>{t}</option>)}
+        </select>
+        <span className="result-count">{filtered.length} de 133</span>
+      </div>
+
+      <div className="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>#</th>
+            <th style={{textAlign:'center'}}>✓</th>
+            <th>Sprite</th><th>Pokémon</th><th>Dex</th>
+            <th>Região</th><th>Como conseguir</th><th>Tarefa</th>
+            <th>Status (cicla)</th>
+          </tr></thead>
+          <tbody>
+            {sl.map((p,i)=>{
+              const st=melStatus[p.dex]||'Pendente';
+              const rc=st==='Capturado'?'row-cap':st==='Transferido HOME'?'row-tra':st==='Em andamento'?'row-and':'';
+              const badge=st==='Capturado'?'cap':st==='Transferido HOME'?'tra':null;
+              const qcls=st==='Capturado'?'qc-cap':st==='Transferido HOME'?'qc-tra':st==='Em andamento'?'qc-and':'';
+              const qico=st==='Capturado'?'✓':st==='Transferido HOME'?'🏠':st==='Em andamento'?'…':'○';
+              return<tr key={p.dex} className={rc}>
+                <td className="td-num">{page*PAGE+i+1}</td>
+                <td className="td-qcap"><QuickCapBtn cls={qcls} icon={qico} onClick={()=>quickCap(p.dex)} title={GDONE.has(st)?'Desmarcar':'Marcar como Capturado'}/></td>
+                <td className="td-spr"><SprWithBadge dex={p.dex} name={p.pk} badgeType={badge}/></td>
+                <td className="td-name">{p.pk}</td>
+                <td className="td-dex">#{String(p.dex).padStart(3,'0')}</td>
+                <td><span className={`badge-inline ${mRegCls(p.reg)}`}>{p.reg}</span></td>
+                <td className="como-cell">{p.como}</td>
+                <td><span className={`badge-inline ${MTAR_CLS[p.tar]||''}`}>{p.tar}</span></td>
+                <td><button className={`gbadge ${GCLS[st]||'g-pend'}`} onClick={()=>cycle(p.dex)}>{GEMO[st]||'○'} {st}</button></td>
+              </tr>;
+            })}
+          </tbody>
+        </table>
+      </div>
+      {pc>1&&<div className="pagination">
+        <button className="btn" disabled={page===0} onClick={()=>{setPage(p=>p-1);window.scrollTo({top:0,behavior:'smooth'});}}>← Anterior</button>
+        <span className="page-info">Página {page+1} de {pc}</span>
+        <button className="btn" disabled={page>=pc-1} onClick={()=>{setPage(p=>p+1);window.scrollTo({top:0,behavior:'smooth'});}}>Próxima →</button>
+      </div>}
+      <div style={{height:32}}/>
+    </div>
+  );
+}
+
+// ── GAME SECTION ──────────────────────────────────────────────────────────────
+function GameSection({game,gameStatuses,setGameStatus,onSyncHome}){
+  const[pkm,setPkm]=useState(null);
+  const[loading,setLoading]=useState(true);
+  const[error,setError]=useState(null);
+  const[notAvail,setNA]=useState(false);
+  const[search,setSearch]=useState('');
+  const[fStatus,setFS]=useState('Todos');
+  const[sortK,setSK]=useState('dex');
+  const[sortD,setSD]=useState('asc');
+  const[page,setPage]=useState(0);
+  const[cv,setCv]=useState(0);
+
+  useEffect(()=>{
+    setLoading(true);setError(null);setNA(false);setPkm(null);setSearch('');setFS('Todos');setPage(0);
+    const cached=cGet('pkm_dex_'+game.id);
+    if(cached){setPkm(cached);setLoading(false);return;}
+    async function load(){
+      try{
+        let list=[];
+        if(game.type==='range'){list=await fetchRange(game.rangeEnd);}
+        else{
+          const res=await Promise.allSettled(game.slugs.map(fetchSlug));
+          const ok=res.filter(r=>r.status==='fulfilled');
+          if(!ok.length){setNA(true);setLoading(false);return;}
+          ok.forEach(r=>list.push(...r.value));
+          list=dedup(list);
+        }
+        cSet('pkm_dex_'+game.id,list);setPkm(list);
+      }catch(e){setError(e.message);}
+      finally{setLoading(false);}
+    }
+    load();
+  },[game.id,cv]);
+
+  function cycle(dex){
+    const cur=gameStatuses[dex]||'Pendente';
+    const next=GC[(GC.indexOf(cur)+1)%GC.length];
+    setGameStatus(dex,next);
+    if(next==='Transferido HOME') onSyncHome(dex);
+  }
+  function quickCap(dex){
+    const cur=gameStatuses[dex]||'Pendente';
+    if(GDONE.has(cur)){setGameStatus(dex,'Pendente');}
+    else{setGameStatus(dex,'Capturado');}
+  }
+
+  const stats=useMemo(()=>{
+    if(!pkm)return{total:0,cap:0,tra:0,pend:0,pct:0};
+    const total=pkm.length;
+    const cap=pkm.filter(p=>GDONE.has(gameStatuses[p.dex])).length;
+    const tra=pkm.filter(p=>gameStatuses[p.dex]==='Transferido HOME').length;
+    const pend=pkm.filter(p=>!gameStatuses[p.dex]||gameStatuses[p.dex]==='Pendente').length;
+    return{total,cap,tra,pend,pct:total?cap/total:0};
+  },[pkm,gameStatuses]);
+
+  const filtered=useMemo(()=>{
+    if(!pkm)return[];
+    let list=pkm.filter(p=>{
+      const st=gameStatuses[p.dex]||'Pendente';
+      if(fStatus!=='Todos'&&st!==fStatus)return false;
+      if(search&&!p.name.toLowerCase().includes(search.toLowerCase()))return false;
+      return true;
+    });
+    return[...list].sort((a,b)=>{
+      let v=0;
+      if(sortK==='dex')v=a.dex-b.dex;
+      else if(sortK==='name')v=a.name.localeCompare(b.name);
+      else{const ia=GC.indexOf(gameStatuses[a.dex]||'Pendente');const ib=GC.indexOf(gameStatuses[b.dex]||'Pendente');v=ia-ib;}
+      return sortD==='asc'?v:-v;
+    });
+  },[pkm,search,fStatus,gameStatuses,sortK,sortD]);
+
+  const pc=Math.ceil(filtered.length/PAGE);
+  const sl=filtered.slice(page*PAGE,(page+1)*PAGE);
+  function si(k){if(sortK!==k)return' ↕';return sortD==='asc'?' ↑':' ↓';}
+  function ts(k){if(sortK===k)setSD(d=>d==='asc'?'desc':'asc');else{setSK(k);setSD('asc');}}
+
+  if(loading)return<div className="center-state"><div className="spinner"/><div>Carregando via PokéAPI…</div></div>;
+  if(notAvail)return<div className="center-state"><div style={{fontSize:'2.2rem',marginBottom:12}}>🚧</div><div style={{fontWeight:600,marginBottom:8}}>Pokédex não disponível ainda</div><div style={{fontSize:'0.82rem',color:'var(--muted)',maxWidth:400,margin:'0 auto 16px',lineHeight:1.6}}>A checklist de {game.fullName} só será ativada quando os dados estiverem na PokéAPI, para garantir que apenas Pokémon originados neste jogo sejam rastreados.</div><button className="btn" onClick={()=>setCv(v=>v+1)}>↺ Tentar novamente</button></div>;
+  if(error)return<div className="center-state"><div style={{fontSize:'2rem',marginBottom:10}}>⚠️</div><div>{error}</div><button className="btn" style={{marginTop:12}} onClick={()=>{cDel('pkm_dex_'+game.id);setCv(v=>v+1);}}>↺ Tentar novamente</button></div>;
+
+  return(
+    <div className="main">
+      {!game.homeOk&&<div className="banner banner-yellow">⚠️ {game.homeNote}</div>}
+      {game.exclusives.size>0&&<div className="banner banner-red">★ Pokémon marcados com <span className="exc-tag">★ Exclusivo</span> são exclusivos desta versão — precisam de troca com a versão parceira.</div>}
+      <div className="banner banner-blue"><span className="sync-dot"/>Auto-sync: "Transferido HOME" aqui atualiza o status no HOME automaticamente.</div>
+
+      <div className="stats-row">
+        <div className="stat-card"><div className="val" style={{color:'#818cf8'}}>{stats.total}</div><div className="lbl">Total</div></div>
+        <div className="stat-card"><div className="val" style={{color:'#34d399'}}>{stats.cap}</div><div className="lbl">Capturados</div></div>
+        <div className="stat-card"><div className="val" style={{color:'#60a5fa'}}>{stats.tra}</div><div className="lbl">No HOME</div></div>
+        <div className="stat-card"><div className="val" style={{color:'#f87171'}}>{stats.pend}</div><div className="lbl">Pendentes</div></div>
+        <div className="stat-card"><div className="val" style={{color:'#fbbf24'}}>{(stats.pct*100).toFixed(1)}%</div><div className="lbl">Progresso</div></div>
+      </div>
+
+      <div className="prog-wrap">
+        <div className="prog-row"><span>Progresso de captura</span><span style={{fontWeight:700,color:game.color}}>{stats.cap}/{stats.total}</span></div>
+        <div className="bar-bg"><div className="bar-fill" style={{width:`${stats.pct*100}%`,background:`linear-gradient(90deg,${game.color}99,${game.color})`}}/></div>
+      </div>
+
+      <div className="bulk-row">
+        <button className="btn" onClick={()=>pkm?.forEach(p=>{setGameStatus(p.dex,'Capturado');})}>✓ Marcar todos Capturado</button>
+        <button className="btn" onClick={()=>pkm?.forEach(p=>{setGameStatus(p.dex,'Transferido HOME');onSyncHome(p.dex);})}>🏠 Marcar todos no HOME</button>
+        <button className="btn btn-danger" onClick={()=>{if(confirm('Resetar progresso?'))pkm?.forEach(p=>setGameStatus(p.dex,'Pendente'));}}>⟳ Resetar</button>
+        <button className="btn btn-cache" onClick={()=>{cDel('pkm_dex_'+game.id);setCv(v=>v+1);}}>↺ Atualizar lista da API</button>
+      </div>
+
+      <div className="filters-bar">
+        <span className="fl">Buscar</span>
+        <input type="text" placeholder="Nome…" value={search} onChange={e=>{setSearch(e.target.value);setPage(0);}}/>
+        <span className="fl">Status</span>
+        <select value={fStatus} onChange={e=>{setFS(e.target.value);setPage(0);}}>
+          <option>Todos</option>{GC.map(s=><option key={s}>{s}</option>)}
+        </select>
+        <span className="fl">Ordenar</span>
+        {[['dex','Nº Dex'],['name','Nome'],['status','Status']].map(([k,l])=>(
+          <button key={k} className={`sort-btn${sortK===k?' active':''}`} onClick={()=>ts(k)}>{l}{si(k)}</button>
+        ))}
+        <span className="result-count">{filtered.length} de {stats.total}</span>
+      </div>
+
+      <div className="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>#</th>
+            <th style={{textAlign:'center'}}>✓</th>
+            <th>Sprite</th>
+            <th onClick={()=>ts('name')}>Pokémon{si('name')}</th>
+            <th onClick={()=>ts('dex')}>Dex{si('dex')}</th>
+            <th onClick={()=>ts('status')}>Status (cicla){si('status')}</th>
+          </tr></thead>
+          <tbody>
+            {sl.length===0?<tr><td colSpan={6} style={{textAlign:'center',padding:36,color:'var(--muted)'}}>Nenhum Pokémon encontrado.</td></tr>
+            :sl.map((p,i)=>{
+              const st=gameStatuses[p.dex]||'Pendente';
+              const rc=st==='Capturado'?'row-cap':st==='Transferido HOME'?'row-tra':st==='Em andamento'?'row-and':st==='Exclusivo de versão'?'row-exc':'';
+              const isExc=game.exclusives.has(p.dex);
+              const badge=st==='Capturado'?'cap':st==='Transferido HOME'?'tra':null;
+              const qcls=st==='Capturado'?'qc-cap':st==='Transferido HOME'?'qc-tra':st==='Em andamento'?'qc-and':st==='Exclusivo de versão'?'qc-ambos':'';
+              const qico=st==='Capturado'?'✓':st==='Transferido HOME'?'🏠':st==='Exclusivo de versão'?'★':st==='Em andamento'?'…':'○';
+              return<tr key={p.dex} className={rc}>
+                <td className="td-num">{page*PAGE+i+1}</td>
+                <td className="td-qcap"><QuickCapBtn cls={qcls} icon={qico} onClick={()=>quickCap(p.dex)} title={GDONE.has(st)?'Desmarcar':'Marcar como Capturado'}/></td>
+                <td className="td-spr"><SprWithBadge dex={p.dex} name={p.name} badgeType={badge}/></td>
+                <td className="td-name">{p.name}{isExc&&<span className="exc-tag">★ Excl</span>}</td>
+                <td className="td-dex">#{String(p.dex).padStart(4,'0')}</td>
+                <td><button className={`gbadge ${GCLS[st]||'g-pend'}`} onClick={()=>cycle(p.dex)}>{GEMO[st]||'○'} {st}</button></td>
+              </tr>;
+            })}
+          </tbody>
+        </table>
+      </div>
+      {pc>1&&<div className="pagination">
+        <button className="btn" disabled={page===0} onClick={()=>{setPage(p=>p-1);window.scrollTo({top:0,behavior:'smooth'});}}>← Anterior</button>
+        <span className="page-info">Página {page+1} de {pc}</span>
+        <button className="btn" disabled={page>=pc-1} onClick={()=>{setPage(p=>p+1);window.scrollTo({top:0,behavior:'smooth'});}}>Próxima →</button>
+      </div>}
+      <div style={{height:32}}/>
+    </div>
+  );
+}
+
+// ── APP ───────────────────────────────────────────────────────────────────────
+function App(){
+  const[tab,setTab]=useState('home');
+  const[homeStatus,setHomeStatus]=useState(()=>{try{return JSON.parse(localStorage.getItem('pkm_home_status')||'{}');}catch{return{};}});
+  const[gameStatuses,setGameStatuses]=useState(()=>{try{return JSON.parse(localStorage.getItem('pkm_game_statuses')||'{}');}catch{return{};}});
+  const[melStatus,setMelStatus]=useState(()=>{try{return JSON.parse(localStorage.getItem('pkm_mel_status')||'{}');}catch{return{};}});
+
+  useEffect(()=>{localStorage.setItem('pkm_home_status',JSON.stringify(homeStatus));},[homeStatus]);
+  useEffect(()=>{localStorage.setItem('pkm_game_statuses',JSON.stringify(gameStatuses));},[gameStatuses]);
+  useEffect(()=>{localStorage.setItem('pkm_mel_status',JSON.stringify(melStatus));},[melStatus]);
+
+  // Auto-sync: marcar transferido → seta HOME como "Tenho" se ainda não tem
+  function syncHome(dex){
+    setHomeStatus(prev=>{
+      const cur=prev[dex];
+      if(!cur||cur==='Não tenho') return{...prev,[dex]:'Tenho'};
+      return prev;
+    });
+  }
+
+  function setGameStatus(gameId,dex,status){
+    setGameStatuses(prev=>{
+      const g={...(prev[gameId]||{})};
+      if(status==='Pendente')delete g[dex];else g[dex]=status;
+      return{...prev,[gameId]:g};
+    });
+  }
+
+  const game=GAMES.find(g=>g.id===tab);
+
+  const TABS=[
+    {id:'home',  label:'HOME',     icon:'🏠', color:'#34d399', primary:true},
+    {id:'overview',label:'Visão Geral',icon:'📊',color:'#818cf8'},
+    {id:'meloetta',label:'Meloetta ✨',icon:'✨',color:'#c084fc'},
+    ...GAMES.map(g=>({id:g.id,label:g.name,icon:g.icon,color:g.color,homeOk:g.homeOk})),
+  ];
+
+  const HEADERS={
+    home:   {title:'🏠 Pokémon HOME',subtitle:'Coleção completa — rastreie todos os Pokémon que você tem no HOME',gradient:'linear-gradient(135deg,#064e3b,#065f46)',note:'Clique no status para ciclar: Não tenho → Tenho → Tenho Shiny ✨ → Tenho ambos ✨'},
+    overview:{title:'📊 Visão Geral',subtitle:'Dashboard consolidado de toda a sua jornada',gradient:'linear-gradient(135deg,#1a1a3a,#16213e)',note:'Abra cada aba de jogo para carregar os dados de progresso'},
+    meloetta:{title:'✨ Meloetta Shiny Checklist',subtitle:'Pokémon pendentes de Paldea, Kitakami e Blueberry antes de resgatar a Meloetta Shiny',gradient:'linear-gradient(135deg,#2e1065,#4c1d95)',note:'Progresso sincronizado automaticamente com o HOME'},
+  };
+
+  const hdr=HEADERS[tab]||(game?{title:`${game.icon} ${game.fullName}`,subtitle:game.subtitle,gradient:game.gradient,note:game.note}:{});
+
+  return(
+    <>
+      {/* Top bar */}
+      <div className="top-bar">
+        <span className="top-bar-logo">▶</span>
+        <span className="top-bar-title">POKÉMON HOME — COLEÇÃO COMPLETA</span>
+      </div>
+
+      {/* Tab bar */}
+      <div>
+        <div className="tabs-bar">
+          {TABS.map(t=>(
+            <button key={t.id}
+              className={`tab-btn${tab===t.id?' active':''}`}
+              style={tab===t.id?{borderBottomColor:t.color,color:t.color}:{}}
+              onClick={()=>setTab(t.id)}
+            >
+              {t.icon} {t.label}
+              {t.homeOk===false&&<span style={{fontSize:'0.58rem',color:'#fb923c',marginLeft:2}}>●</span>}
+              {t.primary&&<span style={{fontSize:'0.6rem',background:t.color,color:'#000',borderRadius:3,padding:'1px 4px',marginLeft:4,fontWeight:700}}>PRINCIPAL</span>}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Section header */}
+      <div className="section-header" style={{background:hdr.gradient}}>
+        <h2>{hdr.title}</h2>
+        <div className="sub">{hdr.subtitle}</div>
+        {hdr.note&&<div className="section-note">{hdr.note}</div>}
+      </div>
+
+      {/* Content */}
+      {tab==='home'     &&<HomeSection homeStatus={homeStatus} setHomeStatus={setHomeStatus}/>}
+      {tab==='overview' &&<OverviewSection homeStatus={homeStatus} gameStatuses={gameStatuses} melStatus={melStatus}/>}
+      {tab==='meloetta' &&<MelоettaSection melStatus={melStatus} setMelStatus={setMelStatus} onSyncHome={syncHome}/>}
+      {game             &&<GameSection key={tab} game={game} gameStatuses={gameStatuses[tab]||{}} setGameStatus={(dex,st)=>setGameStatus(tab,dex,st)} onSyncHome={syncHome}/>}
+
+      <button className="scroll-top" onClick={()=>window.scrollTo({top:0,behavior:'smooth'})}>↑</button>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
