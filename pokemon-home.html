@@ -304,9 +304,9 @@ const GAMES = [
    type:'multi', slugs:['legends-za'], exclusives:new Set()},
   {id:'bdsp-sinnoh', name:'BDSP Sinnoh', fullName:'BD: Pokédex de Sinnoh', icon:'💎',
    color:'#60a5fa', gradient:'linear-gradient(135deg,#0f2a5e,#1e3a8a)',
-   subtitle:'Pokédex regional de Sinnoh — ordem de jogo',
-   note:'~211 Pokémon em ordem regional de Sinnoh (Turtwig = #001) — progresso compartilhado com Nacional',
-   homeOk:true, storageKey:'bdsp',
+   subtitle:'Pokédex regional de Sinnoh — ordem de Platinum',
+   note:'210 Pokémon na ordem exata de Sinnoh (Turtwig = #001) — progresso compartilhado com Nacional',
+   homeOk:true, storageKey:'bdsp', useEntryOrder:true,
    type:'multi', slugs:['extended-sinnoh'],
    exclusives:new Set([434,435,408,409,246,247,248])},
   {id:'bdsp', name:'BDSP Nacional', fullName:'BD: Pokédex Nacional I–IV', icon:'💎',
@@ -491,7 +491,11 @@ async function fetchSlug(slug){
   const r=await fetch(`https://pokeapi.co/api/v2/pokedex/${slug}/`);
   if(!r.ok)throw new Error(slug+' not found');
   const d=await r.json();
-  return d.pokemon_entries.map(e=>({dex:parseInt(e.pokemon_species.url.split('/').filter(Boolean).pop()),name:fmt(e.pokemon_species.name)}));
+  return d.pokemon_entries.map(e=>({
+    dex:parseInt(e.pokemon_species.url.split('/').filter(Boolean).pop()),
+    name:fmt(e.pokemon_species.name),
+    entryNum:e.entry_number  // regional Pokédex position
+  }));
 }
 async function fetchRange(n){
   const r=await fetch(`https://pokeapi.co/api/v2/pokemon-species?limit=${n}&offset=0`);
@@ -929,7 +933,7 @@ function GameSection({game,gameStatuses,setGameStatus,onSyncHome}){
   const[notAvail,setNA]=useState(false);
   const[search,setSearch]=useState('');
   const[fStatus,setFS]=useState('Todos');
-  const[sortK,setSK]=useState('dex');
+  const[sortK,setSK]=useState(()=>game.useEntryOrder?'entry':'dex');
   const[sortD,setSD]=useState('asc');
   const[page,setPage]=useState(0);
   const[cv,setCv]=useState(0);
@@ -937,7 +941,8 @@ function GameSection({game,gameStatuses,setGameStatus,onSyncHome}){
   useEffect(()=>{
     setLoading(true);setError(null);setNA(false);setPkm(null);setSearch('');setFS('Todos');setPage(0);
     const cached=cGet('pkm_dex_'+game.id);
-    if(cached){setPkm(cached);setLoading(false);return;}
+    // For entry-ordered games, ignore cache if it lacks entryNum (old format)
+    if(cached&&(!game.useEntryOrder||cached[0]?.entryNum!=null)){setPkm(cached);setLoading(false);return;}
     async function load(){
       try{
         let list=[];
@@ -947,7 +952,14 @@ function GameSection({game,gameStatuses,setGameStatus,onSyncHome}){
           const ok=res.filter(r=>r.status==='fulfilled');
           if(!ok.length){setNA(true);setLoading(false);return;}
           ok.forEach(r=>list.push(...r.value));
-          list=dedup(list);
+          if(game.useEntryOrder){
+            // Keep Sinnoh regional order (by entry_number), no national-dex sort
+            const s=new Set();
+            list=list.filter(p=>{if(s.has(p.dex))return false;s.add(p.dex);return true;});
+            list.sort((a,b)=>(a.entryNum||0)-(b.entryNum||0));
+          }else{
+            list=dedup(list);
+          }
         }
         cSet('pkm_dex_'+game.id,list);setPkm(list);
       }catch(e){setError(e.message);}
@@ -987,7 +999,8 @@ function GameSection({game,gameStatuses,setGameStatus,onSyncHome}){
     });
     return[...list].sort((a,b)=>{
       let v=0;
-      if(sortK==='dex')v=a.dex-b.dex;
+      if(sortK==='entry')v=(a.entryNum||0)-(b.entryNum||0);
+      else if(sortK==='dex')v=a.dex-b.dex;
       else if(sortK==='name')v=a.name.localeCompare(b.name);
       else{const ia=GC.indexOf(gameStatuses[a.dex]||'Pendente');const ib=GC.indexOf(gameStatuses[b.dex]||'Pendente');v=ia-ib;}
       return sortD==='asc'?v:-v;
@@ -1038,7 +1051,10 @@ function GameSection({game,gameStatuses,setGameStatus,onSyncHome}){
           <option>Todos</option>{GC.map(s=><option key={s}>{s}</option>)}
         </select>
         <span className="fl">Ordenar</span>
-        {[['dex','Nº Dex'],['name','Nome'],['status','Status']].map(([k,l])=>(
+        {[
+          ...(game.useEntryOrder?[['entry','Sinnoh #']]:[]),
+          ['dex','Nacional'],['name','Nome'],['status','Status']
+        ].map(([k,l])=>(
           <button key={k} className={`sort-btn${sortK===k?' active':''}`} onClick={()=>ts(k)}>{l}{si(k)}</button>
         ))}
         <span className="result-count">{filtered.length} de {stats.total}</span>
