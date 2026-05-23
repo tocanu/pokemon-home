@@ -302,10 +302,18 @@ const GAMES = [
    subtitle:'Pokédex de Lumiose City',
    note:'Pokédex de Z-A via PokéAPI', homeOk:true,
    type:'multi', slugs:['legends-za'], exclusives:new Set()},
-  {id:'bdsp',  name:'BDSP',     fullName:'Brilliant Diamond',      icon:'💎',
+  {id:'bdsp-sinnoh', name:'BDSP Sinnoh', fullName:'BD: Pokédex de Sinnoh', icon:'💎',
+   color:'#60a5fa', gradient:'linear-gradient(135deg,#0f2a5e,#1e3a8a)',
+   subtitle:'Pokédex regional de Sinnoh — ordem de jogo',
+   note:'~211 Pokémon em ordem regional de Sinnoh (Turtwig = #001) — progresso compartilhado com Nacional',
+   homeOk:true, storageKey:'bdsp',
+   type:'multi', slugs:['extended-sinnoh'],
+   exclusives:new Set([434,435,408,409,246,247,248])},
+  {id:'bdsp', name:'BDSP Nacional', fullName:'BD: Pokédex Nacional I–IV', icon:'💎',
    color:'#1D4ED8', gradient:'linear-gradient(135deg,#1e3a8a,#1d4ed8)',
-   subtitle:'Pokédex Nacional — Gerações I–IV',
-   note:'Gerações I–IV via Pokédex Nacional do BDSP', homeOk:true,
+   subtitle:'Pokédex Nacional — Gerações I–IV (493 Pokémon)',
+   note:'Todos os 493 Pokémon em ordem de Dex Nacional — progresso compartilhado com Sinnoh',
+   homeOk:true, storageKey:'bdsp',
    type:'range', rangeEnd:493,
    exclusives:new Set([198,246,247,248,408,409,434,435])},
   {id:'firered',name:'Fire Red', fullName:'Pokémon Fire Red',      icon:'🔥',
@@ -998,6 +1006,7 @@ function GameSection({game,gameStatuses,setGameStatus,onSyncHome}){
   return(
     <div className="main">
       {!game.homeOk&&<div className="banner banner-yellow">⚠️ {game.homeNote}</div>}
+      {game.storageKey&&<div className="banner banner-blue" style={{borderColor:'#60a5fa',color:'#93c5fd'}}>🔗 Progresso compartilhado: o que você marca aqui aparece também na outra aba BDSP — Sinnoh e Nacional usam o mesmo save.</div>}
       {game.exclusives.size>0&&<div className="banner banner-red">★ Pokémon marcados com <span className="exc-tag">★ Exclusivo</span> são exclusivos desta versão — precisam de troca com a versão parceira.</div>}
       <div className="banner banner-blue"><span className="sync-dot"/>Auto-sync: "Transferido HOME" aqui atualiza o status no HOME automaticamente.</div>
 
@@ -1157,7 +1166,7 @@ function App(){
       {tab==='home'     &&<HomeSection homeStatus={homeStatus} setHomeStatus={setHomeStatus}/>}
       {tab==='overview' &&<OverviewSection homeStatus={homeStatus} gameStatuses={gameStatuses} melStatus={melStatus}/>}
       {tab==='meloetta' &&<MelоettaSection melStatus={melStatus} setMelStatus={setMelStatus} onSyncHome={syncHome}/>}
-      {game             &&<GameSection key={tab} game={game} gameStatuses={gameStatuses[tab]||{}} setGameStatus={(dex,st)=>setGameStatus(tab,dex,st)} onSyncHome={syncHome}/>}
+      {game             &&<GameSection key={tab} game={game} gameStatuses={gameStatuses[game.storageKey||tab]||{}} setGameStatus={(dex,st)=>setGameStatus(game.storageKey||tab,dex,st)} onSyncHome={syncHome}/>}
 
       <button className="scroll-top" onClick={()=>window.scrollTo({top:0,behavior:'smooth'})}>↑</button>
     </>
